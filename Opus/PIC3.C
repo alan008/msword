@@ -1567,7 +1567,11 @@ int fShift, fOption, fCommand;
 	rcLine = picrc.frOut;
 	/* CachePara is done in FFetchSelPicRc above */
 
+	#ifdef OPUS_X64
+	if (!FPtInRect(*ppt, &rcLine))
+	#else
 	if (!PtInRect((LPRECT)&rcLine, *ppt))
+	#endif
 		goto LRet;
 
 	/* in the pic rect but part of that may be clipped. Clip rect
@@ -1581,7 +1585,11 @@ int fShift, fOption, fCommand;
 		1 test)
 	*/
 
+	#ifdef OPUS_X64
+	if (!FPtInRect(*ppt, &rcwClip))
+	#else
 	if (!PtInRect((LPRECT)&rcwClip, *ppt))
+	#endif
 		goto LRet;
 
 /* in body of picture */
@@ -1612,7 +1620,11 @@ int fShift, fOption, fCommand;
 		{
 		GetDragRc(ircs, &rcDrag, &picrc.frIn);
 
+		#ifdef OPUS_X64
+		if (FPtInRect(*ppt, &rcDrag))
+		#else
 		if (PtInRect((LPRECT)&rcDrag, *ppt))
+		#endif
 			{
 			/* note that the one we drag is the outside
 				frame rect */

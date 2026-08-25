@@ -479,7 +479,15 @@ int ibrcl, ibrcp;
 
 	/* hard coded spacing, defined in border.h  */
 	/* Note: Hungarian is wrong here - dxpSpace is in points */
+#ifdef OPUS_X64
+	/* The 16-bit compiler allowed an integer to be treated as a BRC lvalue.
+	 * Preserve the on-disk bit encoding without relying on native bitfield
+	 * width or the removed struct-cast extension. */
+	brc = (brc & ~brcDxpSpace) |
+			((dptBrcSpace << shiftDxpSpaceBrc) & brcDxpSpace);
+#else
 	((struct BRC)brc).dxpSpace = dptBrcSpace;
+#endif
 
 	switch (ibrcp)
 		{
@@ -722,7 +730,11 @@ WORD wNew, wOld, wParam;
 }
 
 
-csconst CHAR stAuto[] = StKey("Auto",AutoDef);
+#ifdef OPUS_X64
+static csconst CHAR stAuto[] = { 4, 'A', 'u', 't', 'o' };
+#else
+static csconst CHAR stAuto[] = StKey("Auto",AutoDef);
+#endif
 
 /* Character Dialog Stuff */
 
@@ -1892,7 +1904,21 @@ WORD iEntbl; /* wParam */
 }
 
 
-csconst ENTBL rgEntbl[] = {
+#ifdef OPUS_X64
+static csconst ENTBL rgEntbl[] = {
+	{ cCharColor, {
+		"\004Auto", "\005Black", "\004Blue", "\004Cyan", "\005Green",
+		"\007Magenta", "\003Red", "\006Yellow", "\005White"
+	} },
+	{ cBrcp, {
+		"\004None", "\003Box", "\003Bar", "\005Above", "\005Below"
+	} },
+	{ cBrcl, {
+		"\004None", "\006Single", "\005Thick", "\006Double", "\006Shadow"
+	} }
+};
+#else
+static csconst ENTBL rgEntbl[] = {
 		{ /* character color */
 		/* must correspond to ordering in props.h */
 	cCharColor,
@@ -1935,6 +1961,7 @@ csconst ENTBL rgEntbl[] = {
 
 
 };
+#endif
 
 
 /*  %%Function:  Look1CopyEntblToSz  %%Owner:  bobz       */

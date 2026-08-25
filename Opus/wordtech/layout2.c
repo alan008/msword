@@ -160,7 +160,7 @@ extern int		vfAsPrintSave;
 
 
 #ifndef PCWORD
-struct PL *HplInit();
+struct PL **HplInit();
 #endif
 
 
@@ -515,6 +515,7 @@ int fRefLine;
 				}
 			}
 
+		SetBytes(&lnh, 0, sizeof(struct LNH));
 		lnh.fSplatOnly = fSplatOnly;
 		lnh.chBreak = chSplat;
 		lnh.fDypBeforeAdded = vfli.dypBefore != 0;
@@ -1620,7 +1621,7 @@ int fOutline;
 
 
 #ifdef WIN
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* F   A b o r t   L a y o u t */
 /* %%Function:C_FAbortLayout %%Owner:chrism */
 HANDNATIVE C_FAbortLayout(fOutline, plbs)
@@ -1678,5 +1679,5 @@ struct LBS *plbs;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 #endif /* WIN */

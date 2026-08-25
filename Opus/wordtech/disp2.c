@@ -420,6 +420,7 @@ LCheckCpMac:
 				goto LEndDr;
 				}
 /* draw tall white block with the endmark in the upper left corner */
+			SetBytes(&edl, 0, sizeof(struct EDL));
 			emk = emkEndmark;
 			edl.dlk = dlkEnd;
 			edl.fDirty = fFalse;

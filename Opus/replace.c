@@ -41,7 +41,9 @@ DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 #include "sel.h"
 #include "disp.h"
 #include "doc.h"
+#ifndef OPUS_X64
 #include "sel.h"
+#endif
 #include "ch.h"
 #include "fkp.h"
 #include "file.h"

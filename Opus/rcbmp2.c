@@ -10,7 +10,7 @@ DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 #include "error.h"
 #include "screen.h"
 
-csconst struct BMDS rgbmds[] =
+static csconst struct BMDS rgbmds[] =
 {
 #include "votlpat.hb"
 #include "vscrptpo.hg"

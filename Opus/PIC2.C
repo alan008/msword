@@ -89,7 +89,7 @@ typedef long ul;   /* no unsigned longs in CS compiler */
 typedef unsigned long ul;
 #endif
 /* these is another copy of this in ddeclnt.c */
-csconst CHAR szCSMergeFormat[] = SzSharedKey(" \\* mergeformat",DdeMergeFormat);
+static csconst CHAR szCSMergeFormat[] = SzSharedKey(" \\* mergeformat",DdeMergeFormat);
 
 extern CHAR szTif[];
 

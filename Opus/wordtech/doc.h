@@ -739,6 +739,13 @@ struct FPC
 #ifdef WIN
 /* H A N D  N A T I V E */
 
+#ifdef OPUS_X64
+/* The generated Win16 toolbox supplied these declarations. On AMD64 they
+ * must be explicit so an implicit int return cannot truncate a DOD pointer. */
+struct DOD *N_PdodDoc(int doc);
+struct DOD *C_PdodDoc(int doc);
+struct DOD *N_PdodMother(int doc);
+#endif
 #define PdodDoc(doc)    ((struct DOD *)(__FNATIVE__?N_PdodDoc(doc):C_PdodDoc(doc)))
 #define PdodMother(doc) ((struct DOD *)N_PdodMother(doc))
 #endif  /* WIN */

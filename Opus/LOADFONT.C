@@ -52,7 +52,7 @@ HANDNATIVE struct FCE *PfceLruGet();
 *  Description: LoadFont loads the font specified by pchp into appropriate DC's
 */
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* %%Function:C_LoadFont %%Owner:bryanl */
 HANDNATIVE C_LoadFont( pchp, fWidthsOnly )
 struct CHP *pchp;
@@ -131,10 +131,10 @@ int fWidthsOnly;
 }
 
 
-#endif	/* DEBUG */
+#endif	/* DEBUG || OPUS_X64 */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* %%Function:C_LoadFcidFull %%Owner:bryanl */
 HANDNATIVE C_LoadFcidFull( fcid )
 union FCID fcid;
@@ -143,7 +143,7 @@ union FCID fcid;
 }
 
 
-#endif	/* DEBUG */
+#endif	/* DEBUG || OPUS_X64 */
 
 
 /* LoadFcid( fcid, pfti, fWidthsOnly )
@@ -184,7 +184,7 @@ union FCID fcid;
 *
 */
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* %%Function:C_LoadFcid %%Owner:bryanl */
 HANDNATIVE C_LoadFcid( fcid, pfti, fWidthsOnly )
 union FCID fcid;
@@ -394,7 +394,12 @@ LNewMetrics:
 		int FAR *lpdxp;
 		int mpchdxp [chDxpMax];
 
+#ifdef OPUS_X64
+		if ((pfce->hqrgdxp = HqAllocLcb(
+				(long)((chDxpMax - chDxpMin) * sizeof(int)))) == hqNil)
+#else
 		if ((pfce->hqrgdxp = HqAllocLcb( (long)((chDxpMax - chDxpMin ) << 1))) == hqNil)
+#endif
 			{
 			Assert( pfce->hfont != GetStockObject( pfti->fPrinter ?
 					DEVICEDEFAULT_FONT : SYSTEM_FONT ));
@@ -404,7 +409,7 @@ LNewMetrics:
 /* lose track of logical font & hqrgdxp, but that's tolerable */
 			goto LSystemFontErr;
 			}
-		lpdxp = LpLockHq( pfce->hqrgdxp );
+		lpdxp = (int FAR *) LpLockHq( pfce->hqrgdxp );
 		Assert( lpdxp != NULL );	/* Should be guaranteed */
 
 /* WINDOWS BUG WORKAROUND (DAVIDBO): GetCharWidth RIPs on any mapping mode
@@ -534,19 +539,26 @@ LLoadFce:
 	if (pfce->fFixedPitch)
 		SetWords( pfti->rgdxp, pfce->dxpWidth, 256 );
 	else
+		{
+#ifdef OPUS_X64
+		bltbh(HpOfHq(pfce->hqrgdxp), (int HUGE *)pfti->rgdxp,
+				sizeof(pfti->rgdxp));
+#else
 		bltbh( HpOfHq( pfce->hqrgdxp ), (int HUGE *)pfti->rgdxp, 512 );
+#endif
+		}
 
 	Debug( vdbs.fCkFont ? CkFont() : 0 );
 }
 
 
-#endif	/* DEBUG */
+#endif	/* DEBUG || OPUS_X64 */
 
-#ifdef DEBUG /* Done in a near routine in formatn2.asm */
+#if defined(DEBUG) || defined(OPUS_X64) /* Done in formatn2.asm on Win16 */
 /* O U R  S E L E C T  O B J E C T */
 /*  performs a SelectObject, reducing the swap area SOME if it fails */
 /* %%Function:OurSelectObject %%Owner:bryanl */
-OurSelectObject(hdc, h)
+HANDLE OurSelectObject(hdc, h)
 HDC hdc;
 HANDLE h;
 {
@@ -567,7 +579,7 @@ HANDLE h;
 }
 
 
-#endif	/* DEBUG */
+#endif	/* DEBUG || OPUS_X64 */
 
 /* FSelectFont( pfti, phfont, phdc )
 *
@@ -590,7 +602,7 @@ HANDLE h;
 *
 */
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* %%Function:FSelectFont %%Owner:bryanl */
 HANDNATIVE FSelectFont( pfti, phfont, phdc )
 struct FTI *pfti;
@@ -745,10 +757,10 @@ LScreenFail:
 }
 
 
-#endif	/* DEBUG */
+#endif	/* DEBUG || OPUS_X64 */
 
 /* R E S E T  F O N T */
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* %%Function:C_ResetFont %%Owner:bryanl */
 HANDNATIVE C_ResetFont(fPrinterFont)
 BOOL fPrinterFont;
@@ -782,12 +794,12 @@ LNoFont:
 }
 
 
-#endif	/* DEBUG */
+#endif	/* DEBUG || OPUS_X64 */
 
 
 /* F C I D  T O  P L F */
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* %%Function:C_FGraphicsFcidToPlf %%Owner:bryanl */
 HANDNATIVE C_FGraphicsFcidToPlf( fcid, plf, fPrinterFont )
 union FCID fcid;
@@ -795,9 +807,17 @@ LOGFONT *plf;
 int fPrinterFont;
 {   /* Translate an FCID into a windows logical font request structure */
 	int ps;
+	int ibstFont;
 	struct FFN *pffn;
 
 	SetBytes(plf, 0, sizeof(LOGFONT));
+#ifdef OPUS_X64
+	/* Word's selection engine deliberately XOR-inverts rendered glyphs.
+	   ClearType's per-channel subpixels turn into colored fringes under that
+	   operation, so request grayscale antialiasing for screen fonts. */
+	if (!fPrinterFont)
+		plf->lfQuality = 4; /* ANTIALIASED_QUALITY */
+#endif
 
 /* Scale the request into device units */
 
@@ -812,11 +832,33 @@ int fPrinterFont;
 		screen fonts, use positive lfHeight, meaning choose the font by 
 		CELL height instead of CHARACTER height. 
 		ChrisLa says this fiasco is Aldus' fault. */
-	if (fcid.ibstFont != ibstCourier || fPrinterFont)
+	ibstFont = (int)fcid.ibstFont;
+	if (ibstFont != ibstCourier || fPrinterFont)
 		plf->lfHeight = -plf->lfHeight;
 
-	Assert( fcid.ibstFont < (*vhsttbFont)->ibstMac );
-	pffn = PstFromSttb( vhsttbFont, fcid.ibstFont );
+#ifdef OPUS_X64
+	/* A damaged or partially converted document font map must not turn a
+	   failed STTB lookup into a null dereference in GDI setup.  Use Word's
+	   default master font entry as the recoverable display fallback. */
+	if (vhsttbFont == hNil || *vhsttbFont == NULL)
+		{
+		plf->lfPitchAndFamily = fcid.prq;
+		plf->lfCharSet = DEFAULT_CHARSET;
+		return fTrue;
+		}
+	if (ibstFont < 0 || ibstFont >= (*vhsttbFont)->ibstMac)
+		ibstFont = ibstFontDefault;
+#endif
+	Assert( ibstFont < (*vhsttbFont)->ibstMac );
+	pffn = PstFromSttb( vhsttbFont, ibstFont );
+#ifdef OPUS_X64
+	if (pffn == NULL)
+		{
+		plf->lfPitchAndFamily = fcid.prq;
+		plf->lfCharSet = DEFAULT_CHARSET;
+		return fTrue;
+		}
+#endif
 /* bits 0-1: pitch request
 	bits 4-6: font family */
 	plf->lfPitchAndFamily = (pffn->ffid & maskFfFfid) | fcid.prq;
@@ -859,11 +901,11 @@ int fPrinterFont;
 }
 
 
-#endif	/* DEBUG */
+#endif	/* DEBUG || OPUS_X64 */
 
 /* P F C E  L R U  G E T */
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* %%Function:PfceLruGet %%Owner:bryanl */
 HANDNATIVE struct FCE *PfceLruGet()
 	/* tosses out the LRU cache entry's information */
@@ -926,9 +968,9 @@ HANDNATIVE struct FCE *PfceLruGet()
 }
 
 
-#endif	/* DEBUG */
+#endif	/* DEBUG || OPUS_X64 */
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* O u r  G e t  C h a r  W i d t h */
 /* %%Function:OurGetCharWidth %%Owner:bryanl */
 HANDNATIVE OurGetCharWidth( hdc, chFirst, chLast, lpdxp )
@@ -936,18 +978,22 @@ HDC hdc;
 int chFirst, chLast;
 int far *lpdxp;
 {
+	SIZE size;
+	CHAR ch;
+
 	Assert( hdc != NULL );
 	Assert( chFirst >= 0 && chLast <= 255 );
 
 	while (chFirst <= chLast)
 		{
-		*lpdxp++ = GetTextExtent( hdc, &chFirst, 1 );
+		ch = (CHAR)chFirst;
+		*lpdxp++ = GetTextExtentPoint32A(hdc, &ch, 1, &size) ? size.cx : 0;
 		chFirst++;
 		}
 }
 
 
-#endif	/* DEBUG */
+#endif	/* DEBUG || OPUS_X64 */
 
 #ifdef DFONT
 CommFontAttr(szHeader, fItalic, fStrikeOut,fUnderline,fBold)

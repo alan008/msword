@@ -16,7 +16,6 @@ DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 #include "sel.h"
 #include "screen.h"
 #include "wininfo.h"
-#include "resource.h"
 #include "prompt.h"
 #include "keys.h"
 #include "ch.h"
@@ -36,7 +35,6 @@ DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 #include "help.h"
 #include "debug.h"
 #include "core.h"
-#include "disp.h"
 #include "rareflag.h"
 
 #define MPIBITGRPF
@@ -89,10 +87,18 @@ extern HWND			 vhwndCBT;
 #ifdef WIN23
 extern int          vdbmgDevice;
 #endif /* WIN23 */
+#ifdef OPUS_X64
+extern int OpusWin95ChromeActive(void);
+#endif
 
 #ifdef WIN23
+#ifdef OPUS_X64
+extern WNDPROC		lpfnSdmWndProc;
+extern WNDPROC		lpfnIconDlgWndProc;
+#else
 extern FARPROC		lpfnSdmWndProc;
 extern FARPROC		lpfnIconDlgWndProc;
+#endif
 #endif /* WIN23 */
 
 extern struct REB * PrebInitPrebHrsd ();
@@ -206,7 +212,11 @@ CHAR *ptmw;
 	if (hwnd == NULL)
 		goto LFail;
 
+#ifdef OPUS_X64
+	SetWindowLongPtr(hwnd, IDWIBHIBS, (LONG_PTR)hibs);
+#else
 	SetWindowWord(hwnd, IDWIBHIBS, hibs);
+#endif
 
 	/* Tell CBT about this window; also give it a unique id to distinguish
 		the different iconbars.  You may ask the obvious question:  Why
@@ -374,8 +384,13 @@ LDialogFail:
 				****/
 				if (vsci.fWin3Visuals)
 					{
+#ifdef OPUS_X64
+					lpfnSdmWndProc = (FARPROC) GetWindowLongPtr(HwndFromDlg(hdlg), GWLP_WNDPROC);
+					SetWindowLongPtr(HwndFromDlg(hdlg), GWLP_WNDPROC, (LONG_PTR) lpfnIconDlgWndProc);
+#else
 					lpfnSdmWndProc = (FARPROC) GetWindowLong(HwndFromDlg(hdlg), GWL_WNDPROC);
 					SetWindowLong(HwndFromDlg(hdlg), GWL_WNDPROC, (LONG) lpfnIconDlgWndProc);
+#endif
 					}
 #endif /* WIN23 */
 
@@ -749,7 +764,11 @@ EndIbdlg()
 /* %%Function:SetWRefHwndIb %%Owner:peterj */
 SetWRefHwndIb(hwnd, wRef)
 HWND hwnd;
+#ifdef OPUS_X64
+UINT_PTR wRef;
+#else
 WORD wRef;
+#endif
 {
 	AssertH(HibsFromHwndIb(hwnd));
 	(*HibsFromHwndIb(hwnd))->wRef = wRef;
@@ -1265,10 +1284,23 @@ BOOL NEAR FCreateRibbon()
 	BltDlt(dltRibbon, dlt);
 #endif /* WIN23 */
 
+#ifdef OPUS_X64
+	/* Keep the original ribbon alive as the authoritative font/size state
+	   controller.  The Win95 bar mirrors its controls, so the old bar itself
+	   remains hidden. */
+	if (OpusWin95ChromeActive())
+		((struct IBD *)ibd)->fInvisible = fTrue;
+#endif
+
 	GetClientRect( vhwndApp, (LPRECT)&rc );
 
 	if ((vhwndRibbon = HwndCreateIconBar(ibd, dlt, vhwndApp, &rc, rgtmwRibbon)) == NULL)
 		return (fFalse);
+
+#ifdef OPUS_X64
+	if (OpusWin95ChromeActive())
+		ShowWindow(vhwndRibbon, SW_HIDE);
+#endif
 
 	/* at startup, put off update until after doc is created  */
 	/* ... same if we're restoring ribbon after returning from CBT */

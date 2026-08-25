@@ -59,8 +59,14 @@ extern struct SCI vsci;
 BOOL                    vfRestoreRibbon = fFalse;
 int	vfIconBarMode = fFalse;
 
+#ifdef OPUS_X64
+/* Native C requires compile-time counted-string initializers. */
+csconst char stLinkPrev[] = "\021&Link to Previous";
+csconst char stSetToDefault[] = "\006&Reset";
+#else
 csconst char stLinkPrev[] = StSharedKey("&Link to Previous", LinkPrev);
 csconst char stSetToDefault[] = StSharedKey("&Reset", SetToDefault);
+#endif
 
 
 /* F  C R E A T E  H D R  I C O N  B A R */
@@ -143,7 +149,7 @@ int	ihdt;
 	else
 		CopyCsSt((char far * )stSetToDefault, stBuf);
 	stBuf[stBuf[0]+1] = 0;
-	SetIibbTexthwndIb(hwndIb, iibbHdrLinkPrev, &stBuf[1]);
+	SetIibbTextHwndIb(hwndIb, iibbHdrLinkPrev, &stBuf[1]);
 }
 
 
@@ -1134,7 +1140,10 @@ IBDlgLoop()
 				KME * pkme;
 
 				pkme = PkmeOfKcInChain(KcModified(vmsgLast.wParam & 0xff));
-				if (pkme->kt == ktMacro)
+				/* A printable key need not be present in the command key map.
+				   The 16-bit build happened to tolerate the resulting nil pointer;
+				   Win64 does not.  Only inspect the entry when one was found. */
+				if (pkme != NULL && pkme->kt == ktMacro)
 					{
 					HDLG hdlgFocus = HdlgGetFocus();
 					HDLG hdlgOld = HdlgSetCurDlg(hdlgFocus);

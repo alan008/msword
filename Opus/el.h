@@ -96,14 +96,26 @@ typedef WORD RERR;
 
 #define cbNUM	(sizeof(NUM))
 
+#ifdef OPUS_X64
+typedef union /* MaTh Comparison value: returned in one historical DWORD */
+	{
+	struct { SHORT w1, w2; };
+	LONG l;
+	} MTC;
+#else
 typedef struct /* MaTh Comparison value */
 	{
 	int w1, w2;
 	} MTC;
+#endif
 
 /* --- Array definitions --- */
 
+#ifdef OPUS_X64
+typedef uintptr_t AD;
+#else
 typedef WORD AD;
+#endif
 typedef WORD AS;	/* Array Subscript */
 struct AHR		/* Array Header Record */
 	{
@@ -116,11 +128,17 @@ struct AHR		/* Array Header Record */
 					(cbData))
 #define PvalOfPahr(pahr,cas)	((char *)(pahr) + sizeof(struct AHR) +	\
 					(cas) * sizeof(AS))
+#ifdef OPUS_X64
+#define PahrOfAd(ad) ((struct AHR *)*(void **)(uintptr_t)(ad))
+#define HpahrOfAd(ad) ((struct AHR huge *)PahrOfAd(ad))
+#define HpahrOfPahr(pahr) ((struct AHR huge *)(pahr))
+#else
 #define PahrOfAd(ad)		((struct AHR *)*HpOfSbIb(sbArrays, (ad)))
 #define HpahrOfAd(ad)		((struct AHR huge *)			\
 					HpOfSbIb(sbArrays,			\
 						*HpOfSbIb(sbArrays, (ad))))
 #define HpahrOfPahr(pahr)	((struct AHR huge *)HpOfSbIb(sbArrays, (pahr)))
+#endif
 
 
 
@@ -136,11 +154,20 @@ struct _string16
 typedef struct _string16 *S16;
 typedef struct _string16 huge *HS16;
 
+#ifdef OPUS_X64
+/* A string descriptor becomes the address of its flat counted-string block.
+ * The original WORD value was an index into sbStrings' selector table. */
+typedef uintptr_t SD;
+#define sdNil ((SD)UINTPTR_MAX)
+#define CchFromSd(sd) (*(WORD *)(uintptr_t)(sd))
+#define HpchFromSd(sd) ((BYTE *)((WORD *)(uintptr_t)(sd) + 1))
+#else
 typedef WORD SD;
 #define sdNil	0xffff
 #define CchFromSd(sd)	(*(WORD huge *)HpOfSbIb(sbStrings,		\
 						*HpOfSbIb(sbStrings, (sd))))
 #define HpchFromSd(sd)	((BYTE huge *)(&CchFromSd(sd) + 1))
+#endif
 #define Hs16FromSd(sd)	((HS16)&CchFromSd(sd))
 
 
@@ -291,9 +318,13 @@ typedef struct _eldi
 
 /* "heldi" handles point to ELDI's in the temporary data segment ...
 */
+#ifdef OPUS_X64
+#define HpeldiFromHeldi(heldi) ((ELDI huge *)*(void **)(heldi))
+#else
 #define HpeldiFromHeldi(heldi)	((ELDI huge *)				\
 					HpOfSbIb(sbTds,			\
 						*HpOfSbIb(sbTds, (heldi))))
+#endif
 
 
 /* ELR (EL entry Return type) -- defines the return value.
@@ -406,21 +437,17 @@ struct ELCR
 	{
 	BYTE elcc;
 	union	{
-		struct	{		/* elccUserElk */
+		/* These four records share the same counted-string layout.  The
+		 * original compiler allowed four anonymous union variants to expose
+		 * the same cch member; modern MSVC rejects the duplicate names. */
+		struct	{
 			BYTE cch;
-			BYTE rgchEndUserElk[0];
-			};
-		struct	{		/* elccBadSyntax */
-			BYTE cch;
-			BYTE rgchEndBadSyntax[0];
-			};
-		struct	{		/* elccSpace */
-			BYTE cch;
-			BYTE rgchEndSpace[0];
-			};
-		struct	{		/* elccRem, elccComment */
-			BYTE cch;
-			BYTE rgchEndRem[0];
+			union {
+				BYTE rgchEndUserElk[0];
+				BYTE rgchEndBadSyntax[0];
+				BYTE rgchEndSpace[0];
+				BYTE rgchEndRem[0];
+				};
 			};
 		struct	{		/* elccNum */
 			NUM num;
@@ -604,8 +631,12 @@ typedef struct _eli
 	char szErrorString[cchErrorStringMax];
 	} ELI;
 #define HpeliOfPeli(peli)	((ELI huge *)HpOfSbIb(sbTds, (peli)))
+#ifdef OPUS_X64
+#define HpeliOfHeli(heli) ((ELI huge *)*(void **)(heli))
+#else
 #define HpeliOfHeli(heli)	((ELI huge *)HpOfSbIb(sbTds,		\
 				*HpOfSbIb(sbTds, (heli))))
+#endif
 
 
 /* File Open Modes for OPEN statement */

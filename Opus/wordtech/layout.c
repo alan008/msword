@@ -175,7 +175,7 @@ extern struct DRF	*vpdrfHeadUnused;
 #endif /* !WIN */
 
 #ifndef PCWORD
-struct PL *HplInit();
+struct PL **HplInit();
 #endif
 
 /* NOTE: DO NOT USE CACHEPARA AND CACHESECT WITHIN THIS MODULE; USE

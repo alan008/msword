@@ -511,7 +511,7 @@ DYY *pdyyAscent, *pdyyDescent;
 	Profile( vpfi == pfiPictFmt ? StartProf( 30) : 0);
 
 	/* find the CP for the picture, taking vanished text into account */
-	for (vfmtss.cpRef = vfli.cpMin + ich; bchr < vbchrMac; bchr += pchr->chrm)
+	for (vfmtss.cpRef = vfli.cpMin + ich; bchr < vbchrMac; bchr += CbFromChrm(pchr->chrm))
 		{
 		pchr = (char *) **vhgrpchr + bchr;
 		if (pchr->ich > ich)
@@ -1619,7 +1619,7 @@ int mm;
 		StartLongOp();
 		wDrawn =
 			fBitmap ?
-				WLoadBM(hMDC, ppicrc, ww, peid, wUser, fTrue)	/* try to load bitmap into memory dc for cache */
+				WLoadBm(hMDC, ppicrc, ww, peid, wUser, fTrue)	/* try to load bitmap into memory dc for cache */
 				: WLoadMF(hMDC, ppicrc, ww, peid, wUser, mm, fTrue);	/* try to play metafile into memory dc for cache */
 		EndLongOp(fFalse /* fAll */);
 		Assert(wDrawn == fFalse || wDrawn == fTrue || wDrawn == GRINTERRUPT);
@@ -1637,7 +1637,7 @@ LNoCache:
 				StartLongOp();
 				wDrawn =
 					fBitmap ?
-						WLoadBM(hdc, ppicrc, ww, peid, wUser, fFalse)
+						WLoadBm(hdc, ppicrc, ww, peid, wUser, fFalse)
 						: WLoadMF(hdc, ppicrc, ww, peid, wUser, mm, fFalse); 
 				EndLongOp(fFalse /* fAll */);
 				}

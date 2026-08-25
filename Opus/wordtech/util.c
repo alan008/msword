@@ -1016,33 +1016,47 @@ int xw;
 
 #endif /* MAC */
 
-#ifdef MAC /* in resident.asm if WIN */
+#if defined(MAC) || defined(OPUS_X64) /* in resident.asm on Win16 */
 /* D X A  F R O M  D X P  - return xa value from xp */
+#ifdef OPUS_X64
+HANDNATIVE C_DxaFromDxp(dxp)
+int dxp;
+#else
 HANDNATIVE DxaFromDxp(pwwd, dxp)
 int dxp;
 struct WWD *pwwd;
+#endif
 {
+#ifndef OPUS_X64
 	struct MWD *pmwd = PmwdMw(pwwd->mw);
+#endif
 
 	return NMultDiv(dxp, dxaInch, WinMac(vfti.dxpInch, DxsSetDxsInch(pmwd->doc)));
 }
 
 
-#endif /* MAC */
+#endif /* MAC || OPUS_X64 */
 
-#ifdef MAC /* in resident.asm if WIN */
+#if defined(MAC) || defined(OPUS_X64) /* in resident.asm on Win16 */
 /* D X P  F R O M  D X A  - return dxp value from dxa */
+#ifdef OPUS_X64
+HANDNATIVE C_DxpFromDxa(dxa)
+int dxa;
+#else
 HANDNATIVE DxpFromDxa(pwwd, dxa)
 int dxa;
 struct WWD *pwwd;
+#endif
 {
+#ifndef OPUS_X64
 	struct MWD *pmwd = PmwdMw(pwwd->mw);
+#endif
 
 	return NMultDiv(dxa, WinMac(vfti.dxpInch, DxsSetDxsInch(pmwd->doc)), dxaInch);
 }
 
 
-#endif /* MAC */
+#endif /* MAC || OPUS_X64 */
 
 
 #ifdef MAC
@@ -1547,7 +1561,7 @@ char sz[];
 
 
 #ifdef WIN
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 HANDNATIVE C_MiscPlcLoops(hplc, iFirst, iLim, pResult, wRoutine)
 struct PLC **hplc;
 int iFirst;
@@ -1596,7 +1610,7 @@ int wRoutine;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 #endif /* WIN */
 
 

@@ -12,7 +12,7 @@ DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 
 #ifdef WIN23
 extern struct SCI vsci;
-csconst struct BMDS3 rgbmds3[] =
+static csconst struct BMDS3 rgbmds3[] =
 {
 #include "otlpat3.hb"
 #include "8scrptp3.hb"
@@ -28,7 +28,7 @@ csconst struct BMDS3 rgbmds3[] =
 #include "8parali3.hb"
 #include "8iparal3.hb"
 };
-csconst RGBTRIPLE rgbColors[] = 
+static csconst RGBTRIPLE rgbColors[] = 
 	{	0x00, 0x00, 0x00,
 		0xff, 0xff, 0xff,
 		0xff, 0x00, 0x00,
@@ -93,10 +93,15 @@ int i;
 
 	bltbx(&pbmds->bch, (LPSTR)pbInfo, sizeof(BITMAPCOREHEADER));
 	bltbx(rgbColors, (LPSTR)((LPSTR)pbInfo + sizeof(BITMAPCOREHEADER)), 16 * sizeof (RGBTRIPLE));	/* variable */
+#ifdef OPUS_X64
+	hbmp = CreateDIBitmap(hdc, (BITMAPINFOHEADER *)pbInfo, (LONG)CBM_INIT,
+		(LPSTR)pbBits, (BITMAPINFO *)pbInfo, DIB_RGB_COLORS);
+#else
 	vsci.lpfnCreateDIBitmap = GetProcAddress(GetModuleHandle(SzFrame("GDI")),
 				MAKEINTRESOURCE(442));
 	hbmp = (*vsci.lpfnCreateDIBitmap)(hdc, (LPSTR)pbInfo, (LONG)CBM_INIT,
 		(LPSTR)pbBits, (LPSTR)pbInfo, DIB_RGB_COLORS);
+#endif
 	LogGdiHandle(hbmp, 20000);
 
 	return hbmp;

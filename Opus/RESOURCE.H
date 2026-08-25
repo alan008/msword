@@ -141,29 +141,54 @@
 struct BMDS3
 	{
 	BITMAPCOREHEADER bch;
+#ifdef OPUS_X64
+	/* BITAPP emits a normal aggregate: header, bitmap bytes, then cb.
+	 * The Win16 compiler accepted the old unsized member; reserve enough
+	 * inline storage for every archived source bitmap on native builds. */
+	CHAR rgchBits[8192];
+	int cb;
+#else
 	CHAR rgchBits[];
 	int cb;
+#endif
 	};
 struct BMDS
 	{
 	BITMAP bm;
+#ifdef OPUS_X64
+	CHAR rgchBits[8192];
+	int cb;
+#else
 	CHAR rgchBits[];
 	int cb;
+#endif
 	};
 #else
 struct BMDS
 	{
 	BITMAP bm;
+#ifdef OPUS_X64
+	CHAR rgchBits[8192];
+	int cb;
+#else
 	CHAR rgchBits[];
 	int cb;
+#endif
 	};
 #endif /* WIN23 */
 
 
 struct RCDS
 	{
+#ifdef OPUS_X64
+	/* BITAPP emits the Win16 CUR payload after its two-byte type word:
+	 * a 12-byte RCI followed by two 128-byte 32x32 monochrome masks. */
+	CHAR rgchBits[268];
+	int cb;
+#else
 	CHAR rgchBits[];
 	int cb;
+#endif
 	};
 
 

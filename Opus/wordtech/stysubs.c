@@ -81,7 +81,11 @@ extern int  vdocPapLast;
 extern int CbGenPapxFromPap(), CbGenChpxFromChp();
 #endif /* MAC */
 
+#ifdef OPUS_X64
+csconst CHAR stNormal[] = { 6, 'N', 'o', 'r', 'm', 'a', 'l' };
+#else
 csconst CHAR stNormal[] = StKey("Normal",StyleNormal);
+#endif
 
 #ifdef MAC /* Not used by WIN */
 /* %%Function:FChkNamesMatchOneStyle %%Owner:NOTUSED */

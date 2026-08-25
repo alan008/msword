@@ -20,6 +20,9 @@ DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 #include "ruler.h"
 #include "pic.h"
 #include "error.h"
+#ifdef OPUS_X64
+#include <stdlib.h>
+#endif
 #ifdef MAC
 #include "mac.h"
 #include "toolbox.h"
@@ -126,6 +129,54 @@ extern int              vfJRProps;
 
 
 /* standard style names */
+#ifdef OPUS_X64
+/* The CS compiler's ragged counted-string array is represented explicitly
+ * for a flat C data segment. Text and ordering are the original table. */
+struct OPUS_STD_STYLE_NAME
+	{
+	unsigned char cch;
+	char rgch[21];
+	};
+#define OpusStdStyle(text) { (unsigned char)(sizeof(text) - 1), text }
+csconst struct OPUS_STD_STYLE_NAME rgstStd[] =
+	{
+	OpusStdStyle("Normal"),
+	OpusStdStyle("Normal Indent"),
+	OpusStdStyle("heading 1"),
+	OpusStdStyle("heading 2"),
+	OpusStdStyle("heading 3"),
+	OpusStdStyle("heading 4"),
+	OpusStdStyle("heading 5"),
+	OpusStdStyle("heading 6"),
+	OpusStdStyle("heading 7"),
+	OpusStdStyle("heading 8"),
+	OpusStdStyle("heading 9"),
+	OpusStdStyle("footnote text"),
+	OpusStdStyle("footnote reference"),
+	OpusStdStyle("header"),
+	OpusStdStyle("footer"),
+	OpusStdStyle("index heading"),
+	OpusStdStyle("line number"),
+	OpusStdStyle("index 1"),
+	OpusStdStyle("index 2"),
+	OpusStdStyle("index 3"),
+	OpusStdStyle("index 4"),
+	OpusStdStyle("index 5"),
+	OpusStdStyle("index 6"),
+	OpusStdStyle("index 7"),
+	OpusStdStyle("toc 1"),
+	OpusStdStyle("toc 2"),
+	OpusStdStyle("toc 3"),
+	OpusStdStyle("toc 4"),
+	OpusStdStyle("toc 5"),
+	OpusStdStyle("toc 6"),
+	OpusStdStyle("toc 7"),
+	OpusStdStyle("toc 8"),
+	OpusStdStyle("annotation text"),
+	OpusStdStyle("annotation reference")
+	};
+#undef OpusStdStyle
+#else
 csconst char rgstStd[][] =
 {
 	StKey("Normal",NormalFETCH1C),
@@ -175,6 +226,7 @@ csconst char rgstStd[][] =
 			StKey("annotation reference",AnnotationReference)
 #endif
 };
+#endif
 
 
 #ifdef MAC	/* No good for Opus; assumes printer and screen fonts are
@@ -372,7 +424,11 @@ GetStdStyleSt(ist, st)
 int ist;
 char *st;
 {
+#ifdef OPUS_X64
+	char far *qst = (char far *)&rgstStd[ist];
+#else
 	char far *qst = rgstStd[ist];
+#endif
 	CopyCsSt(qst, st);
 }
 
@@ -621,7 +677,7 @@ EndGetProps:
 *    returns fFalse if interrupted, fTrue if complete. If interrupted,
 *      selCur paps remain unchanged.
 ** **** */
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* %%Function:C_FGetParaState %%Owner:davidlu */
 HANDNATIVE C_FGetParaState(fAll, fAbortOk)
 BOOL fAll;
@@ -656,7 +712,7 @@ BOOL fAbortOk;   /* if true, this routine is interruptible */
 #ifdef DEBUG
 	if (fCol)
 		Assert (selCur.itcFirst >= 0 && selCur.itcLim >= 0);
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
 
@@ -913,6 +969,144 @@ WORD wParam;
 
 	return 0;
 }
+
+#ifdef OPUS_X64
+/* Native SDM bridge.  The historical parser expects a segmented SDM parse
+   object, which no longer exists on x64.  Keep the actual Word font mapping
+   in this original module and expose flat-string adapters to the native
+   control layer. */
+EXPORT int OpusX64FtcFromFontName(sz)
+const char *sz;
+{
+	int cch;
+	struct FFN *pffn;
+	char rgch[cbFfnLast] = {0};
+
+	pffn = (struct FFN *)rgch;
+	if (sz == NULL || *sz == '\0')
+		return wNinch;
+	if (CchSz(sz) > LF_FACESIZE - 1)
+		{
+		bltbyte(sz, pffn->szFfn, LF_FACESIZE - 1);
+		pffn->szFfn[LF_FACESIZE - 1] = '\0';
+		cch = LF_FACESIZE;
+		}
+	else
+		cch = CchCopySz(sz, pffn->szFfn);
+	cch = CchStripString(pffn->szFfn, cch);
+	if (cch == 0)
+		return wNinch;
+	return FtcValidateFont(pffn);
+}
+
+/* Variant used while a DOCX is being opened.  The new document has not yet
+   become selCur.doc, so the normal ribbon adapter would add the font to the
+   document that was active before File Open. */
+EXPORT int OpusX64FtcFromFontNameForDoc(doc, sz, charset)
+int doc;
+const char *sz;
+int charset;
+{
+	int cch;
+	struct FFN *pffn;
+	char rgch[cbFfnLast] = {0};
+
+	if (sz == NULL || *sz == '\0')
+		return wNinch;
+	/* A new Word 1.x document exposes only the three guaranteed screen-font
+	   slots while DOCX formatting is applied.  Adding a normal ANSI font at
+	   this point can alias it to slot 1 (Symbol), corrupting every Latin
+	   character in the document.  Keep the historical safe mappings for ANSI
+	   faces; charset-specific runs still get real FFN records below. */
+	if (!FNeNcSz(sz, "Symbol") || !FNeNcSz(sz, "Wingdings"))
+		return 1;
+	if (charset == ANSI_CHARSET || charset == DEFAULT_CHARSET)
+		{
+		if (!FNeNcSz(sz, "Times New Roman") || !FNeNcSz(sz, "Times") ||
+				!FNeNcSz(sz, "Georgia") || !FNeNcSz(sz, "Garamond") ||
+				!FNeNcSz(sz, "Cambria"))
+			return ftcDefault;
+		if (!FNeNcSz(sz, "Courier") || !FNeNcSz(sz, "Courier New") ||
+				!FNeNcSz(sz, "Consolas"))
+			return FtcFromDocIbst(doc, ibstCourier);
+		return 2;
+		}
+	pffn = (struct FFN *)rgch;
+	if (CchSz(sz) > LF_FACESIZE - 1)
+		{
+		bltbyte(sz, pffn->szFfn, LF_FACESIZE - 1);
+		pffn->szFfn[LF_FACESIZE - 1] = '\0';
+		}
+	else
+		CchCopySz(sz, pffn->szFfn);
+	cch = CchStripString(pffn->szFfn, CchSz(pffn->szFfn) - 1) + 1;
+	if (cch <= 1)
+		return wNinch;
+	pffn->ffid = FF_DONTCARE;
+	pffn->cbFfnM1 = CbFfnFromCchSzFfn(cch) - 1;
+	ChsPffn(pffn) = (charset >= 0 && charset <= 255) ? charset : ANSI_CHARSET;
+	return FtcChkDocFfn(doc, pffn);
+}
+
+EXPORT int OpusX64HpsFromFontSize(sz)
+const char *sz;
+{
+	char *pchEnd;
+	double points;
+	int hps;
+
+	if (sz == NULL || *sz == '\0')
+		return wNinch;
+	points = strtod(sz, &pchEnd);
+	while (*pchEnd == ' ' || *pchEnd == '\t')
+		++pchEnd;
+	if (*pchEnd != '\0')
+		return wError;
+	hps = (int)(points * 2.0 + 0.5);
+	/* CHP stores the size in one unsigned byte.  The original parser's
+	   4..127 point range becomes 8..254 after conversion to half-points. */
+	if (hps < 8 || hps > 254)
+		return wError;
+	return hps;
+}
+
+EXPORT void OpusX64FontNameFromFtc(ftc, sz, cchMax)
+int ftc;
+char *sz;
+int cchMax;
+{
+	int ibst;
+	char *szFont;
+
+	if (sz == NULL || cchMax <= 0)
+		return;
+	*sz = '\0';
+	if (ftc == wNinch || selCur.doc == docNil)
+		return;
+	ibst = IbstFontFromFtcDoc(ftc, selCur.doc);
+	if (ibst == iNil)
+		return;
+	szFont = ((struct FFN *)PstFromSttb(vhsttbFont, ibst))->szFfn;
+	bltbyte(szFont, sz, min(CchSz(szFont), cchMax));
+	sz[cchMax - 1] = '\0';
+}
+
+EXPORT int OpusX64CharsetFromFtc(doc, ftc)
+int doc;
+int ftc;
+{
+	int ibst;
+	struct FFN *pffn;
+
+	if (doc == docNil || ftc == wNinch)
+		return ANSI_CHARSET;
+	ibst = IbstFontFromFtcDoc(ftc, doc);
+	if (ibst == iNil)
+		return ANSI_CHARSET;
+	pffn = (struct FFN *)PstFromSttb(vhsttbFont, ibst);
+	return (unsigned char)ChsPffn(pffn);
+}
+#endif
 
 
 #endif /* WIN */

@@ -16,6 +16,7 @@ DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 #ifdef WIN
 #include "field.h"
 #include "format.h"
+#include "inter.h"
 #include "rareflag.h"
 #endif /* WIN */
 
@@ -72,6 +73,8 @@ extern BYTE             mpUcLc[], mpLcUc[];
 #define ApplyChpxTransforms(pchp) \
 		C_ApplyChpxTransforms(pchp)
 PN		       C_PnFromPlcbteFc();
+CHAR HUGE	       *C_HpchFromFc();
+CHAR HUGE	       *C_HpchGetPn();
 CHAR  HUGE	       *HpBaseForIbp();
 extern uns	       *pfgrMac;
 extern struct RF	vrf;
@@ -583,18 +586,22 @@ FC fc;
 #endif /* DEBUGORNOTWIN */
 
 
-#ifdef MAC  /* in fetchn2.asm if WIN */
+#if defined(MAC) || defined(OPUS_X64)  /* in fetchn2.asm on Win16 */
 /* C A C H E  P A R A  C A */
 /* alternative entry point */
 /* %%Function:CacheParaCa %%Owner:davidlu */
+#ifdef OPUS_X64
+HANDNATIVE C_CacheParaCa(pca)
+#else
 HANDNATIVE CacheParaCa(pca)
+#endif
 struct CA *pca;
 {
 	CachePara(pca->doc, pca->cpFirst);
 }
 
 
-#endif	/* MAC */
+#endif	/* MAC || OPUS_X64 */
 
 
 #ifdef DEBUGORNOTWIN
@@ -1340,7 +1347,7 @@ int		ch;
 
 #endif	/* MAC */
 
-#ifdef MAC /* in resident.asm if WIN */
+#if defined(MAC) || defined(OPUS_X64) /* resident.asm translated for x64 */
 /* L O W E R  R G C H */
 /* converts characters to lower case */
 /* %%Function:LowerRgch %%Owner:davidlu */
@@ -1520,11 +1527,15 @@ PO po;
 #endif	/* MAC */
 
 
-#ifdef MAC /* in fetchn3.asm if WIN */
+#if defined(MAC) || defined(OPUS_X64) /* in fetchn3.asm on Win16 */
 /* S E T  D I R T Y */
 /* ibp in internal cache */
 /* %%Function:SetDirty %%Owner:davidlu */
+#ifdef OPUS_X64
+HANDNATIVE C_SetDirty(ibp)
+#else
 HANDNATIVE SetDirty(ibp)
+#endif
 int ibp;
 {
 	struct BPS HUGE *hpbps;
@@ -1535,7 +1546,7 @@ int ibp;
 }
 
 
-#endif	/* MAC */
+#endif	/* MAC || OPUS_X64 */
 
 
 #ifdef DEBUGORNOTWIN
@@ -1606,7 +1617,7 @@ FC      fc;
 #endif /* MAC */
 
 
-#ifdef MAC /* in resident.asm if WIN */
+#if defined(MAC) || defined(OPUS_X64) /* resident.asm translated for x64 */
 /* F C  F R O M  P N */
 /* %%Function:FcFromPn %%Owner:davidlu */
 HANDNATIVE FC FcFromPn(pn)
@@ -1618,10 +1629,10 @@ PN      pn;
 }
 
 
-#endif /* MAC */
+#endif /* MAC || OPUS_X64 */
 
 
-#ifdef MAC /* in resident.asm if WIN */
+#if defined(MAC) || defined(OPUS_X64) /* resident.asm translated for x64 */
 /* P N  F R O M  F C */
 /* %%Function:PnFromFc %%Owner:davidlu */
 HANDNATIVE PN PnFromFc(fc)
@@ -1634,7 +1645,7 @@ FC      fc;
 }
 
 
-#endif /* MAC */
+#endif /* MAC || OPUS_X64 */
 
 
 #ifdef MAC
@@ -1974,11 +1985,15 @@ int fcm;
 #endif /* MAC */
 
 
-#ifdef MAC  /* in fetchn3.asm if WIN */
+#if defined(MAC) || defined(OPUS_X64)  /* in fetchn3.asm on Win16 */
 /*********************/
 /* F   A b s   P a p */
 /* %%Function:FAbsPap %%Owner:davidlu */
+#ifdef OPUS_X64
+HANDNATIVE int C_FAbsPap(doc, ppap)
+#else
 HANDNATIVE int FAbsPap(doc, ppap)
+#endif
 int doc;
 struct PAP *ppap;
 {
@@ -1993,7 +2008,7 @@ struct PAP *ppap;
 }
 
 
-#endif /* MAC */
+#endif /* MAC || OPUS_X64 */
 
 
 #ifdef WIN
@@ -2095,7 +2110,7 @@ CP cp;
 #endif /* DEBUGORNOTWIN */
 
 
-#ifdef MAC /* in resident.asm if WIN */
+#if defined(MAC) || defined(OPUS_X64) /* resident.asm translated for x64 */
 /* S T A N D A R D  C H P */
 /* creates most basic chp */
 /* %%Function:StandardChp %%Owner:davidlu */
@@ -2112,10 +2127,10 @@ struct CHP *pchp;
 }
 
 
-#endif /* MAC */
+#endif /* MAC || OPUS_X64 */
 
 
-#ifdef MAC /* in resident.asm if WIN */
+#if defined(MAC) || defined(OPUS_X64) /* resident.asm translated for x64 */
 /* S T A N D A R D  P A P */
 /* creates most basic pap */
 /* %%Function:StandardPap %%Owner:davidlu */
@@ -2126,16 +2141,20 @@ struct PAP *ppap;
 }
 
 
-#endif /* MAC */
+#endif /* MAC || OPUS_X64 */
 
 
-#ifdef MAC /* in resident.asm if WIN */
+#if defined(MAC) || defined(OPUS_X64) /* resident.asm translated for x64 */
 /* S T A N D A R D  S E P */
 /* creates most basic sep */
 /* %%Function:StandardSep %%Owner:davidlu */
 HANDNATIVE StandardSep(psep)
 struct SEP *psep;
 {
+#ifdef OPUS_X64
+#define dxaCm 567
+	extern struct ITR vitr;
+#endif
 	SetWords(psep, 0, cwSEP);
 	Mac(
 	psep->dyaPgn = psep->dxaPgn = 36 * dyaPoint;
@@ -2151,10 +2170,13 @@ struct SEP *psep;
 	/* psep->dxaColumnWidth = undefined */
 	psep->bkc = bkcNewPage;
 	psep->fEndnote = fTrue;
+#ifdef OPUS_X64
+#undef dxaCm
+#endif
 }
 
 
-#endif /* MAC */
+#endif /* MAC || OPUS_X64 */
 
 
 #ifdef MAC
@@ -2231,7 +2253,7 @@ in unsigned arithmetic */
 #endif /* MAC */
 
 #ifdef WIN
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* I B P  L R U */
 /* Look for least recently used vbptbExt cache page.
 Returns ibp of page.
@@ -2338,7 +2360,7 @@ in unsigned arithmetic */
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 #endif /* WIN */
 
 #ifdef	MAC

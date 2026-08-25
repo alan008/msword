@@ -370,6 +370,7 @@ int ch;
 ** **** */
 /*  %%Function: ChUpperLookup  %%Owner: bradv  */
 
+#ifndef OPUS_X64
 EXPORT ChUpperLookup(ch)
 int ch;
 {
@@ -379,6 +380,7 @@ int ch;
 	vitr.fFrench = fFrnT;
 	return (ch);
 }
+#endif /* !OPUS_X64 -- built as a standalone original routine on x64 */
 
 
 /* #endif / NOASM */
@@ -543,7 +545,14 @@ BOOL fExact;
 	if (vfMouseExist)
 		{
 		GetCursorPos((LPPOINT) &pt);
+#ifdef OPUS_X64
+		{
+		POINT point = { pt.xp, pt.yp };
+		hwnd = WindowFromPoint(point);
+		}
+#else
 		hwnd = WindowFromPoint(pt);
+#endif
 		if (hwnd != NULL)
 			ScreenToClient(hwnd, (LPPOINT) &pt);
 		ForceCursorChange(hwnd, &pt, fExact);
@@ -561,9 +570,15 @@ EnsureCursorVisible()
 {
 	int cursorlevel;
 
+#ifdef OPUS_X64
+	cursorlevel = ShowCursor(fTrue);
+	while (cursorlevel++ < 0)
+		ShowCursor(fTrue);
+#else
 	cursorlevel = GetSystemMetrics(SM_CURSORLEVEL);
 	while (cursorlevel++ < 0)
 		ShowCursor(fTrue);
+#endif
 }
 
 
@@ -578,6 +593,20 @@ EnsureCursorInvisibleMouseless()
 {
 	int cursorlevel;
 
+#ifdef OPUS_X64
+	if (vfMouseExist)
+		{
+		cursorlevel = ShowCursor(fTrue);
+		while (cursorlevel++ < 0)
+			ShowCursor(fTrue);
+		}
+	else
+		{
+		cursorlevel = ShowCursor(fFalse);
+		while (cursorlevel-- >= 0)
+			ShowCursor(fFalse);
+		}
+#else
 	cursorlevel = GetSystemMetrics(SM_CURSORLEVEL);
 	if (vfMouseExist)
 		{
@@ -589,6 +618,7 @@ EnsureCursorInvisibleMouseless()
 		while (cursorlevel-- >= 0)
 			ShowCursor(fFalse);
 		}
+#endif
 	SetCursor(NULL);
 }
 
@@ -612,6 +642,7 @@ int i;
 #endif /* NOASM */
 
 
+#ifndef OPUS_X64
 /* F R E E  P H */
 /*  %%Function: FreePh  %%Owner: peterj  */
 
@@ -1244,6 +1275,23 @@ WORD cRetry;
 		return fFalse;
 }
 
+#endif /* !OPUS_X64: segmented/Win16 heap implementation */
+
+#ifdef OPUS_X64
+/* Keep the original size-query algorithm while routing storage through the
+ * native handle runtime declared by heap.h. */
+uns CbOfHplc(hplc)
+struct PLC **hplc;
+{
+	AssertH(hplc);
+	if ((*hplc)->fExternal)
+		{
+		Assert((*hplc)->hqplce != hpNil);
+		return CbOfHq((*hplc)->hqplce);
+		}
+	return CbOfH(hplc);
+}
+#endif /* OPUS_X64 */
 
 /*  %%Function: PrcSet  %%Owner: rosiep  */
 
@@ -1578,7 +1626,11 @@ int ww;
 
 	if (pwwd->fPageView || ww == wwPreview || pwwd->idrMac == 0)
 		return(pmwd->doc);
+#ifdef OPUS_X64
+	pdr = PdrFetchAndFree((struct PLDR **)HwwdWw(ww), 0, &drfFetch);
+#else
 	pdr = PdrFetchAndFree(HwwdWw(ww), 0, &drfFetch);
+#endif
 	return(pdr->doc);
 }
 
@@ -1594,7 +1646,11 @@ char far *lpsz;
 
 	for (lpszT = lpsz; *lpszT; lpszT++)
 		;
+#ifdef OPUS_X64
+	return (int)(lpszT - lpsz);
+#else
 	return(LOWORD(lpszT) - LOWORD(lpsz));
+#endif
 }
 
 
@@ -1617,7 +1673,11 @@ char far *lpsz;
 *
 ** **** */
 
+#ifdef OPUS_X64
+csconst CHAR szOneHalf[] = "5";
+#else
 csconst CHAR szOneHalf[] = SzKey("5",HalfDef);
+#endif
 
 /*  %%Function: CchHpsToPpch  %%Owner: bobz  */
 
@@ -1640,7 +1700,7 @@ CHAR	**ppch;
 }
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* I B S T  F I N D  S Z F F N */
 /* **** +-+utility+-+string **** */
 /* ****
@@ -1678,7 +1738,7 @@ struct FFN *pffn;
 		}
 	return(iNil);
 }
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
 /* I N V A L  S E L  C U R  P R O P S */

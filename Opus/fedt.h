@@ -107,8 +107,13 @@ typedef struct _fedt
 
 #define CbFedt(liMac) (sizeof(FEDT)-sizeof(int)+(liMac)*sizeof(int))
 
+#ifdef OPUS_X64
+#define HfedtFromHwnd(hwnd) ((FEDT **)GetWindowLongPtr((hwnd), 0))
+#define HwndListBoxFromFedt(hfedt)  ((HWND)GetWindowLongPtr((*hfedt)->hwndParent,IDWHLBOX))
+#else
 #define HfedtFromHwnd(hwnd) ((FEDT **)GetWindowWord(hwnd, 0))
 #define HwndListBoxFromFedt(hfedt)  ((HWND)GetWindowWord((*hfedt)->hwndParent,IDWHLBOX))
+#endif
 
 #define PchFromHsz(hsz) ((char *)(*(hsz)))
 

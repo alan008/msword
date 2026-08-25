@@ -702,7 +702,11 @@ WORD opt; /* wParam */
 }
 
 
-csconst CHAR stAuto[] = StKey("Auto",AutoDef);
+#ifdef OPUS_X64
+static csconst CHAR stAuto[] = { 4, 'A', 'u', 't', 'o' };
+#else
+static csconst CHAR stAuto[] = StKey("Auto",AutoDef);
+#endif
 
 
 /*  %%Function:  WParseOptRange  %%Owner:  bobz       */
@@ -1644,6 +1648,8 @@ WORD wParam;
 
 
 /*  %%Function: FDisableTemplate  %%Owner: peterj  */
+
+extern int docGlobalDot;
 
 FDisableTemplate(doc)
 int doc;

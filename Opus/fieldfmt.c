@@ -27,10 +27,10 @@ DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 /* #define DFORMULA */
 #endif /* PCJ */
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 CP C_DcpSkipFieldChPflcd();
 CP C_CpVisibleCpField();
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 /* E X T E R N A L S */
 
@@ -118,7 +118,7 @@ int flt, fltg;
 /* F O R M A T  F U N C T I O N S */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* F F C  F O R M A T  F I E L D  P D C P */
 /*  This function is called from FormatLine() to format a field.
 	Returns:
@@ -150,7 +150,7 @@ CHAR ch;
 		*pdcp = 0;
 		return ffcShow;
 		}
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 	Scribble (ispFieldFormat1, 'F');
 
@@ -216,7 +216,7 @@ LReturn:
 #endif /* DEBUG */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* D C P  S K I P  F I E L D  C H  P F L C D */
 /*  Return the number of characters to skip to display field fld given
 	ch in mode fShowResult.  fFetch is true for fetch visible operations.
@@ -273,7 +273,7 @@ BOOL fShowResult, fFetch;
 	default:
 		Assert (fFalse);
 		return cp0;
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 		}
 
@@ -283,7 +283,7 @@ BOOL fShowResult, fFetch;
 #endif /* DEBUG */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* F  S H O W  R E S U L T  P F L C D */
 /*  Determine the Show Results/Instructions mode for a specific field.
 */
@@ -320,11 +320,11 @@ int fvc;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* F I L L  I F L D  F L C D */
 /*  Fill pflcd with information about field ifld.  Must scan plc and find
 	all of the entries which refer to ifld.
@@ -388,7 +388,7 @@ struct FLCD *pflcd;
 #ifdef DEBUG
 		default:
 			Assert (fFalse);
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 			}
 		}
 }
@@ -397,7 +397,7 @@ struct FLCD *pflcd;
 #endif /* DEBUG */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* G E T  I F L D  F L C D */
 /*  Fill pflcd with the composit field information for field ifld in doc.
 */
@@ -417,10 +417,10 @@ struct FLCD *pflcd;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* S E T  F L C D  C H */
 /*  Set data items for the field represented by pflcd in doc.  ch
 	indicates which items to update. (ch == NULL) -> all.
@@ -470,7 +470,7 @@ CHAR ch;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
 

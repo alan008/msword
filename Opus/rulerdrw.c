@@ -50,7 +50,9 @@ extern RRF	     rrf;
 extern struct WWD ** hwwdCur;
 extern struct MWD ** hmwdCur;
 extern struct SEL    selCur;
+extern struct CHP    vchpFetch;
 extern struct CHP	vchpGraySelCur;
+extern struct PAP	vpapFetch;
 extern struct PAP	vpapSelCur;
 extern struct PAP	vpapGraySelCur;
 extern struct SCI    vsci;
@@ -69,6 +71,7 @@ extern BOOL    vfInitializingRuler;
 extern CHAR    szEmpty[];
 extern HCURSOR vhcArrow;
 extern struct CA    caTap;
+extern struct CA    caHdt;
 extern BOOL         vfSeeSel;
 
 extern struct REB * PrebInitPrebHrsd ();
@@ -96,6 +99,577 @@ extern int              vdbmgDevice;
 #endif /* WIN23 */
 
 extern struct REB * vpreb;
+
+#ifdef OPUS_X64
+static int vWin95ZoomPercent = 100;
+static int vWin95BaseDxsInch = 0;
+static int vWin95BaseDysInch = 0;
+int vOpusPdfExportStage = 0;
+static int vOpusDocxSnapshotDoc = docNil;
+static const char *vszOpusDocxSnapshotPath = NULL;
+
+int OpusGetUnicodeSelection(pdoc, pcpFirst, pcpLim)
+int *pdoc;
+long *pcpFirst;
+long *pcpLim;
+{
+	if (selCur.doc == docNil)
+		return fFalse;
+	if (pdoc != NULL)
+		*pdoc = selCur.doc;
+	if (pcpFirst != NULL)
+		*pcpFirst = selCur.cpFirst;
+	if (pcpLim != NULL)
+		*pcpLim = selCur.cpLim;
+	return fTrue;
+}
+
+int OpusExportCurrentDocumentPdf()
+{
+	int doc;
+	int result;
+	CP cpPara;
+	CP cpMac;
+	struct DOD *pdod;
+	extern int vccpFetch;
+	extern CHAR HUGE *vhpchFetch;
+	extern int OpusPdfSnapshotBegin();
+	extern int OpusPdfSnapshotAddParagraph();
+	extern int OpusPdfSnapshotAddRunUtf8();
+	extern int OpusPdfSnapshotExportDialog();
+	extern int OpusDocxSnapshotExportPath();
+	extern void OpusX64FontNameFromFtc();
+	extern int OpusX64CharsetFromFtc();
+	extern int OpusUnicodeTextToUtf8();
+	extern int OpusUnicodeLanguageTagAt();
+
+	vOpusPdfExportStage = 1;
+	if (vOpusDocxSnapshotDoc == docNil && selCur.doc == docNil)
+		return fFalse;
+	doc = vOpusDocxSnapshotDoc != docNil ? vOpusDocxSnapshotDoc :
+		DocMother(selCur.doc);
+	cpMac = CpMacDocEdit(doc);
+	if (cpMac < cp0 || cpMac > 0x3fffffffL)
+		return fFalse;
+	pdod = PdodMother(doc);
+	vOpusPdfExportStage = 2;
+	if (!OpusPdfSnapshotBegin(pdod->dop.xaPage, pdod->dop.yaPage,
+			pdod->dop.dxaLeft, pdod->dop.dxaRight,
+			pdod->dop.dyaTop < 0 ? -pdod->dop.dyaTop : pdod->dop.dyaTop,
+			pdod->dop.dyaBottom < 0 ? -pdod->dop.dyaBottom : pdod->dop.dyaBottom))
+		return fFalse;
+
+	for (cpPara = cp0; cpPara < cpMac; )
+		{
+		CP cpParaLim;
+		CP cpRun;
+		CachePara(doc, cpPara);
+		cpParaLim = CpMin(caPara.cpLim, cpMac);
+		if (cpParaLim <= cpPara)
+			cpParaLim = cpPara + 1;
+		vOpusPdfExportStage = 1000 + (int)cpPara;
+		if (!OpusPdfSnapshotAddParagraph(vpapFetch.jc,
+				vpapFetch.dxaLeft, vpapFetch.dxaRight,
+				vpapFetch.dxaLeft1, vpapFetch.dyaBefore,
+				vpapFetch.dyaAfter, vpapFetch.dyaLine,
+				vpapFetch.fKeep, vpapFetch.fKeepFollow,
+				vpapFetch.fPageBreakBefore,
+				vpapFetch.brcBottom != 0))
+			return fFalse;
+
+		for (cpRun = cpPara; cpRun < cpParaLim; )
+			{
+			int ich;
+			int cch;
+			int cchOutput;
+			char rgch[4096];
+			char szFont[LF_FACESIZE];
+			char szLanguage[32];
+			int charset;
+			FetchCp(doc, cpRun, fcmChars + fcmProps);
+			if (vccpFetch <= 0 || vhpchFetch == NULL)
+				return fFalse;
+			cch = (int)CpMin((CP)vccpFetch, cpParaLim - cpRun);
+			cch = min(cch, (sizeof(rgch) - 1) / 4);
+			charset = OpusX64CharsetFromFtc(doc, vchpFetch.ftc);
+			cchOutput = 0;
+			for (ich = 0; ich < cch; ++ich)
+				{
+				int ch = (unsigned char)vhpchFetch[ich];
+				char chOutput;
+				char rgchUtf8[8];
+				int cchUtf8;
+				if (ch == chReturn || ch == chEop)
+					continue;
+				if (ch == chTable || ch == chTab)
+					chOutput = '\t';
+				else if (ch == chSect || ch == chColumnBreak)
+					chOutput = '\f';
+				else if (ch == chNonReqHyphen)
+					chOutput = '-';
+				/* fSpec can cover imported field/list runs whose bytes are still
+				   ordinary visible text.  Filter actual control codes above, not
+				   the whole run, or leading words disappear from PDF output. */
+				else if (ch >= chSpace)
+					chOutput = (char)ch;
+				else
+					continue;
+				cchUtf8 = OpusUnicodeTextToUtf8(doc, cpRun + ich,
+						&chOutput, 1, charset, rgchUtf8, sizeof(rgchUtf8));
+				if (cchUtf8 < 0 || cchUtf8 > sizeof(rgch) - 1 - cchOutput)
+					return fFalse;
+				bltbyte(rgchUtf8, rgch + cchOutput, cchUtf8);
+				cchOutput += cchUtf8;
+				}
+			if (cchOutput > 0)
+				{
+				rgch[cchOutput] = '\0';
+				OpusX64FontNameFromFtc(vchpFetch.ftc,
+						szFont, sizeof(szFont));
+				OpusUnicodeLanguageTagAt(doc, cpRun,
+						szLanguage, sizeof(szLanguage));
+				vOpusPdfExportStage = 100000 + (int)cpRun;
+				if (!OpusPdfSnapshotAddRunUtf8(rgch, cchOutput, szFont,
+						vchpFetch.hps, vchpFetch.fBold,
+						vchpFetch.fItalic, vchpFetch.kul != kulNone,
+						vchpFetch.fStrike, vchpFetch.fSmallCaps,
+						vchpFetch.fCaps, vchpFetch.fVanish,
+						vchpFetch.ico, szLanguage, charset))
+					return fFalse;
+				}
+			cpRun += cch;
+			}
+		cpPara = cpParaLim;
+		}
+	vOpusPdfExportStage = 3;
+	result = vszOpusDocxSnapshotPath != NULL ?
+		OpusDocxSnapshotExportPath(vszOpusDocxSnapshotPath) :
+		OpusPdfSnapshotExportDialog(vhwndApp);
+	vOpusPdfExportStage = result ? 4 : -4;
+	return result;
+}
+
+int OpusSaveDocumentAsDocx(doc, szPath)
+int doc;
+const char *szPath;
+{
+	int result;
+	if (doc == docNil || szPath == NULL || *szPath == '\0' ||
+			vOpusDocxSnapshotDoc != docNil)
+		return fFalse;
+	vOpusDocxSnapshotDoc = DocMother(doc);
+	vszOpusDocxSnapshotPath = szPath;
+	result = OpusExportCurrentDocumentPdf();
+	vOpusDocxSnapshotDoc = docNil;
+	vszOpusDocxSnapshotPath = NULL;
+	return result;
+}
+
+/* The Word 1.x Color command opens a keyboard prompt.  The Win95 chrome
+   supplies a palette instead, but still applies the original character
+   property so document storage and formatting behavior remain unchanged. */
+int OpusApplyWin95TextColor(hwnd, ico)
+HWND hwnd;
+int ico;
+{
+	int ww = WwFromHwnd(hwnd);
+
+	if (ww < wwDocMin || ww >= wwMac || selCur.ww != ww ||
+			ico < icoAuto || ico >= icoMax)
+		return fFalse;
+	if (!FApplyOneProp(sprmCIco, ico))
+		return fFalse;
+	selCur.fUpdateRuler = fTrue;
+	return fTrue;
+}
+
+/* Read-only layout metrics used by the Win95 vertical ruler overlay. */
+int OpusGetWin95VerticalRulerMetrics(hwnd, pypPageTop, pypPageBottom,
+		pdypTopMargin, pdypBottomMargin, pdypInch)
+HWND hwnd;
+int *pypPageTop, *pypPageBottom;
+int *pdypTopMargin, *pdypBottomMargin, *pdypInch;
+{
+	int ww = WwFromHwnd(hwnd);
+	struct WWD *pwwd;
+	struct DOD *pdod;
+
+	if (ww < wwDocMin || ww >= wwMac)
+		return fFalse;
+	pwwd = PwwdWw(ww);
+	if (!pwwd->fPageView || pwwd->ipgd == ipgdNil)
+		return fFalse;
+	pdod = PdodDoc(PmwdWw(ww)->doc);
+	*pypPageTop = pwwd->rcePage.yeTop;
+	*pypPageBottom = pwwd->rcePage.yeBottom;
+	*pdypTopMargin = DypFromDya(abs(pdod->dop.dyaTop));
+	*pdypBottomMargin = DypFromDya(abs(pdod->dop.dyaBottom));
+	*pdypInch = vfti.dypInch;
+	return fTrue;
+}
+
+/* Drive Page View by pixels so wheel/trackpad input can move continuously
+   through the inter-page gap instead of being reduced to scrollbar clicks. */
+int OpusScrollWin95ContinuousPages(hwnd, dypScroll)
+HWND hwnd;
+int dypScroll;
+{
+	int ww = WwFromHwnd(hwnd);
+	struct WWD *pwwd;
+
+	if (ww < wwDocMin || ww >= wwMac || dypScroll == 0)
+		return fFalse;
+	pwwd = PwwdWw(ww);
+	if (!pwwd->fPageView || pwwd->ipgd == ipgdNil)
+		return fFalse;
+	FScrollPageDyeHome(ww, dypScroll, fFalse, 0, fFalse);
+	return fTrue;
+}
+
+int OpusGetWin95ZoomPercent(hwnd)
+HWND hwnd;
+{
+	int ww = WwFromHwnd(hwnd);
+	return ww < wwDocMin || ww >= wwMac ? 100 : vWin95ZoomPercent;
+}
+
+int OpusGetWin95CurrentPageIndex(hwnd)
+HWND hwnd;
+{
+	int ww = WwFromHwnd(hwnd);
+	if (ww < wwDocMin || ww >= wwMac || !PwwdWw(ww)->fPageView)
+		return ipgdNil;
+	return PwwdWw(ww)->ipgd;
+}
+
+/* Change the screen mapping only.  Page layout continues to use the original
+   twip/printer measurements, while fonts, sheets, rulers, and hit testing are
+   regenerated at the requested display scale. */
+int OpusAdjustWin95Zoom(hwnd, dPercent)
+HWND hwnd;
+int dPercent;
+{
+	int ww = WwFromHwnd(hwnd);
+	int wwT, flmRestore, zoomNew;
+	struct WWD *pwwd;
+	struct DOD *pdod;
+	struct FTI *pftiScreen;
+
+	if (ww < wwDocMin || ww >= wwMac)
+		return vWin95ZoomPercent;
+	zoomNew = max(25, min(300, vWin95ZoomPercent + dPercent));
+	if (zoomNew == vWin95ZoomPercent)
+		return zoomNew;
+	if (vWin95BaseDxsInch <= 0)
+		vWin95BaseDxsInch = max(1,
+				NMultDiv(vfli.dxsInch, 100, vWin95ZoomPercent));
+	if (vWin95BaseDysInch <= 0)
+		vWin95BaseDysInch = max(1,
+				NMultDiv(vfli.dysInch, 100, vWin95ZoomPercent));
+
+	pwwd = PwwdWw(ww);
+	flmRestore = FlmDisplayFromFlags(pwwd->fDisplayAsPrint,
+			pwwd->fPageView, vpref.fDraftView);
+	pftiScreen = vsci.pfti;
+	if (pftiScreen != NULL)
+		FreeFontsPfti(pftiScreen);
+	SetFlm(flmIdle);
+	vWin95ZoomPercent = zoomNew;
+	vfli.dxsInch = max(1,
+			NMultDiv(vWin95BaseDxsInch, zoomNew, 100));
+	vfli.dysInch = max(1,
+			NMultDiv(vWin95BaseDysInch, zoomNew, 100));
+	SetFlm(flmRestore);
+	InvalFli();
+
+	for (wwT = wwDocMin; wwT < wwMac; ++wwT)
+		if (mpwwhwwd[wwT] != hNil)
+			{
+			int dypOldPage, dypOldStep, dypOldOffset;
+			int dypNewPage, dypNewStep, dypNewOffset, yeNew;
+			pwwd = PwwdWw(wwT);
+			if (!pwwd->fPageView || pwwd->ipgd == ipgdNil)
+				continue;
+			dypOldPage = DyOfRc(&pwwd->rcePage);
+			dypOldStep = max(1, dypOldPage +
+					max(8, dypGrayOutsideSci / 3));
+			dypOldOffset = YeTopPage(wwT) - pwwd->rcePage.yeTop;
+			pdod = PdodDoc(PmwdWw(wwT)->doc);
+			dypNewPage = DysFromDya(pdod->dop.yaPage);
+			dypNewStep = max(1, dypNewPage +
+					max(8, dypGrayOutsideSci / 3));
+			dypNewOffset = NMultDiv(dypOldOffset, dypNewStep,
+					dypOldStep);
+			yeNew = YeTopPage(wwT) - dypNewOffset;
+			PrcSet(&pwwd->rcePage, 0, 0,
+					DxsFromDxa(pwwd, pdod->dop.xaPage), dypNewPage);
+			MoveRc(&pwwd->rcePage, XeLeftPage(wwT), yeNew);
+			pwwd->xhScroll = pwwd->xeScroll;
+			pwwd->fDirty = pwwd->fDrDirty = fTrue;
+			pwwd->fBackgroundDirty = fTrue;
+			TrashWw(wwT);
+			}
+
+	if (ww == wwCur)
+		selCur.fUpdateRuler = fTrue;
+	RefreshPage(ww);
+	return zoomNew;
+}
+
+/* Pane resizing changes rcwDisp but the original Page View leaves the old
+   horizontal sheet coordinate untouched.  Recompute only that presentation
+   coordinate so document measurements and the vertical scroll position stay
+   intact. */
+int OpusRecenterWin95PageView(hwnd)
+HWND hwnd;
+{
+	int ww = WwFromHwnd(hwnd);
+	int xeLeft;
+	struct WWD *pwwd;
+
+	if (ww < wwDocMin || ww >= wwMac)
+		return fFalse;
+	pwwd = PwwdWw(ww);
+	if (!pwwd->fPageView || pwwd->ipgd == ipgdNil)
+		return fFalse;
+	xeLeft = XeLeftPage(ww);
+	if (pwwd->rcePage.xeLeft != xeLeft)
+		{
+		MoveRc(&pwwd->rcePage, xeLeft, pwwd->rcePage.yeTop);
+		pwwd->xhScroll = pwwd->xeScroll;
+		TrashWw(ww);
+		SyncSbHor(ww);
+		}
+	return fTrue;
+}
+
+/* Expose the physical sheet rectangle and adjacent-page availability to the
+   Win95 chrome.  The legacy display engine keeps one editable page live at a
+   time; the chrome uses these read-only values to paint the neighboring sheet
+   during a continuous-page scroll. */
+int OpusGetWin95ContinuousPageMetrics(hwnd, pxpPageLeft, pypPageTop,
+		pxpPageRight, pypPageBottom, pdypPageGap, pfHasPrevious,
+		pfHasNext)
+HWND hwnd;
+int *pxpPageLeft, *pypPageTop, *pxpPageRight, *pypPageBottom;
+int *pdypPageGap, *pfHasPrevious, *pfHasNext;
+{
+	int ww = WwFromHwnd(hwnd);
+	int ipgdMac;
+	struct WWD *pwwd;
+	struct DOD *pdod;
+
+	if (ww < wwDocMin || ww >= wwMac)
+		return fFalse;
+	pwwd = PwwdWw(ww);
+	if (!pwwd->fPageView || pwwd->ipgd == ipgdNil)
+		return fFalse;
+	pdod = PdodDoc(PmwdWw(ww)->doc);
+	ipgdMac = pdod->hplcpgd == hNil ? 0 : IMacPlc(pdod->hplcpgd);
+	*pxpPageLeft = pwwd->rcePage.xeLeft;
+	*pypPageTop = pwwd->rcePage.yeTop;
+	*pxpPageRight = pwwd->rcePage.xeRight;
+	*pypPageBottom = pwwd->rcePage.yeBottom;
+	*pdypPageGap = max(8, dypGrayOutsideSci / 3);
+	*pfHasPrevious = pwwd->ipgd > 0;
+	*pfHasNext = pwwd->ipgd + 1 < ipgdMac;
+	return fTrue;
+}
+
+/* Commit a vertical-ruler drag through the document's existing DOP state.
+   The UI passes a screen-pixel margin; preserve header/footer overlap signs
+   and invalidate page layout exactly as the Page Setup path does. */
+int OpusSetWin95VerticalMargin(hwnd, fTop, dypMargin)
+HWND hwnd;
+int fTop, dypMargin;
+{
+	int ww = WwFromHwnd(hwnd);
+	int doc, dyaMargin, dyaOther, dyaMax, dyaOld, dyaNew;
+	struct DOD *pdod;
+
+	if (ww < wwDocMin || ww >= wwMac || vfti.dypInch <= 0)
+		return fFalse;
+	doc = PmwdWw(ww)->doc;
+	dyaMargin = NMultDiv(max(0, dypMargin), czaInch, vfti.dypInch);
+
+	FreezeHp();
+	pdod = PdodDoc(doc);
+	dyaOther = abs(fTop ? pdod->dop.dyaBottom : pdod->dop.dyaTop);
+	/* Retain at least a quarter inch of writable page height. */
+	dyaMax = max(0, pdod->dop.yaPage - dyaOther - czaInch / 4);
+	dyaMargin = min(dyaMargin, dyaMax);
+	dyaOld = fTop ? pdod->dop.dyaTop : pdod->dop.dyaBottom;
+	dyaNew = dyaOld < 0 ? -dyaMargin : dyaMargin;
+	if (dyaNew == dyaOld)
+		{
+		MeltHp();
+		return fTrue;
+		}
+	if (fTop)
+		pdod->dop.dyaTop = dyaNew;
+	else
+		pdod->dop.dyaBottom = dyaNew;
+	pdod->fDirty = pdod->fFormatted = fTrue;
+	pdod->fEnvDirty = fTrue;
+	MeltHp();
+
+	caHdt.doc = docNil;
+	SetUndoNil();
+	InvalPageView(doc);
+	if (doc == DocMother(selCur.doc))
+		selCur.fUpdatePap = fTrue;
+	InvalidateRect(hwnd, NULL, TRUE);
+	UpdateWindow(hwnd);
+	return fTrue;
+}
+
+int OpusGetWin95HorizontalPageMargins(hwndMark, pdxpLeft, pdxpRight)
+HWND hwndMark;
+int *pdxpLeft, *pdxpRight;
+{
+	HWND hwndRuler = GetParent(hwndMark);
+	struct RSD **hrsd;
+	struct DOD *pdod;
+	int doc;
+
+	if (hwndRuler == NULL || selCur.doc == docNil)
+		return fFalse;
+	hrsd = HrsdFromHwndRuler(hwndRuler);
+	if (hrsd == hNil || *hrsd == NULL || (*hrsd)->hwndMark != hwndMark)
+		return fFalse;
+	doc = DocMother(selCur.doc);
+	FreezeHp();
+	pdod = PdodDoc(doc);
+	*pdxpLeft = DxsFromDxa(0, max(0, pdod->dop.dxaLeft));
+	*pdxpRight = DxsFromDxa(0, max(0, pdod->dop.dxaRight));
+	MeltHp();
+	return fTrue;
+}
+
+int OpusAdjustWin95HorizontalMargin(hwndMark, fLeft, dxpDelta)
+HWND hwndMark;
+int fLeft, dxpDelta;
+{
+	HWND hwndRuler = GetParent(hwndMark);
+	struct RSD **hrsd;
+	struct DOD *pdod;
+	int doc, dxaDelta, dxaOther, dxaMax, dxaOld, dxaNew;
+
+	if (hwndRuler == NULL || selCur.doc == docNil)
+		return fFalse;
+	hrsd = HrsdFromHwndRuler(hwndRuler);
+	if (hrsd == hNil || *hrsd == NULL || (*hrsd)->hwndMark != hwndMark)
+		return fFalse;
+	doc = DocMother(selCur.doc);
+	dxaDelta = DxaFromDxs(0, dxpDelta);
+
+	FreezeHp();
+	pdod = PdodDoc(doc);
+	dxaOld = fLeft ? pdod->dop.dxaLeft : pdod->dop.dxaRight;
+	dxaOther = fLeft ? pdod->dop.dxaRight : pdod->dop.dxaLeft;
+	dxaNew = fLeft ? dxaOld + dxaDelta : dxaOld - dxaDelta;
+	dxaMax = max(0, pdod->dop.xaPage - max(0, dxaOther) -
+			max(0, pdod->dop.dxaGutter) - czaInch / 4);
+	dxaNew = max(0, min(dxaNew, dxaMax));
+	if (dxaNew == dxaOld)
+		{
+		MeltHp();
+		return fTrue;
+		}
+	if (fLeft)
+		pdod->dop.dxaLeft = dxaNew;
+	else
+		pdod->dop.dxaRight = dxaNew;
+	pdod->fDirty = pdod->fFormatted = fTrue;
+	pdod->fEnvDirty = fTrue;
+	pdod->fLRDirty = fTrue;
+	MeltHp();
+
+	caHdt.doc = docNil;
+	SetUndoNil();
+	InvalPageView(doc);
+	InvalDoc(doc);
+	InvalTableProps(doc, cp0, CpMacDoc(doc), fTrue);
+	InvalFli();
+	if (doc == DocMother(selCur.doc))
+		selCur.fUpdatePap = fTrue;
+	InvalidateRect(hwndMark, NULL, TRUE);
+	UpdateWindow(hwndMark);
+	return fTrue;
+}
+
+/* Snapshot the native ruler geometry for the Win95 paint-only overlay. */
+int OpusGetWin95HorizontalRulerMetrics(hwndMark, pxpZero, pxpActiveLeft,
+		pxpActiveRight, pdxpInch, pxpLeftIndent, pxpFirstIndent,
+		pxpRightIndent, pdxpDefaultTab, pcTabs, rgxpTabs, rgbTabTypes,
+		cTabsMax)
+HWND hwndMark;
+int *pxpZero, *pxpActiveLeft, *pxpActiveRight, *pdxpInch;
+int *pxpLeftIndent, *pxpFirstIndent, *pxpRightIndent, *pdxpDefaultTab;
+int *pcTabs, *rgxpTabs;
+unsigned char *rgbTabTypes;
+int cTabsMax;
+{
+	HWND hwndRuler = GetParent(hwndMark);
+	struct RSD **hrsd;
+	struct RSD *prsd;
+	int itbd, itbdMac;
+	int xpOrigin;
+
+	if (hwndRuler == NULL)
+		return fFalse;
+	hrsd = HrsdFromHwndRuler(hwndRuler);
+	if (hrsd == hNil || *hrsd == NULL || (*hrsd)->hwndMark != hwndMark)
+		return fFalse;
+	prsd = *hrsd;
+	xpOrigin = XpMarkFromXaMark(0, hrsd);
+	*pxpZero = xpOrigin;
+	*pdxpInch = XpMarkFromXaMark(czaInch, hrsd) - xpOrigin;
+	*pcTabs = 0;
+
+	if (prsd->rk == rkNormal)
+		{
+		*pxpActiveLeft = xpOrigin;
+		*pxpActiveRight = XpMarkFromXaMark(prsd->dxaColumnNorm, hrsd);
+		*pxpLeftIndent = XpMarkFromXaMark(prsd->pap.dxaLeft, hrsd);
+		*pxpFirstIndent = XpMarkFromXaMark(
+				prsd->pap.dxaLeft + prsd->pap.dxaLeft1, hrsd);
+		*pxpRightIndent = XpMarkFromXaMark(
+				prsd->dxaColumnNorm - prsd->pap.dxaRight, hrsd);
+		*pdxpDefaultTab = XpMarkFromXaMark(prsd->dxaTab, hrsd) - xpOrigin;
+		itbdMac = min(prsd->pap.itbdMac, cTabsMax);
+		for (itbd = 0; itbd < itbdMac; ++itbd)
+			{
+			rgxpTabs[itbd] = XpMarkFromXaMark(
+					prsd->pap.rgdxaTab[itbd], hrsd);
+			rgbTabTypes[itbd] =
+					((unsigned char)prsd->pap.rgtbd[itbd]) & 7;
+			}
+		*pcTabs = itbdMac;
+		}
+	else if (prsd->rk == rkPage)
+		{
+		*pxpActiveLeft = XpMarkFromXaMark(
+				prsd->dxaLeftMar + prsd->dxaExtraLeft, hrsd);
+		*pxpActiveRight = XpMarkFromXaMark(
+				prsd->xaPage - prsd->dxaRightMar -
+				prsd->dxaExtraRight, hrsd);
+		*pxpLeftIndent = *pxpFirstIndent = *pxpActiveLeft;
+		*pxpRightIndent = *pxpActiveRight;
+		*pdxpDefaultTab = max(1, *pdxpInch / 2);
+		}
+	else
+		{
+		*pxpActiveLeft = xpOrigin;
+		*pxpActiveRight = prsd->xpRight;
+		*pxpLeftIndent = *pxpFirstIndent = *pxpActiveLeft;
+		*pxpRightIndent = *pxpActiveRight;
+		*pdxpDefaultTab = max(1, *pdxpInch / 2);
+		}
+
+	return *pdxpInch > 0 && *pxpActiveRight > *pxpActiveLeft;
+}
+#endif
 
 
 /* scale display infromation */
@@ -133,7 +707,7 @@ csconst int mputdxaQuantum [] =
 #define ddxaCmErrorQuantum 567
 
 /*  1/2 width of cursor in RulerEditMode, distance considered "close"  */
-csconst int mputdxaCursorDiv2 [] =
+static csconst int mputdxaCursorDiv2 [] =
 { 
 	czaInch/16, czaPoint*5, 142/*czaCm/4*/, czaPicas/2 };
 
@@ -182,11 +756,15 @@ LONG lParam;
 /*  NOTE: Messages bound for this WndProc are filtered in wprocn.asm */
 
 /* %%Function:RulerMarkWndProc   %%Owner:peterj */
+#ifdef OPUS_X64
+LRESULT CALLBACK RulerMarkWndProc(HWND hwndMark, UINT wMessage, WPARAM wParam, LPARAM lParam)
+#else
 EXPORT LONG FAR PASCAL RulerMarkWndProc (hwndMark, wMessage, wParam, lParam)
 HWND hwndMark;
 unsigned wMessage;
 WORD wParam;
 LONG lParam;
+#endif
 
 {
 	switch (wMessage)
@@ -198,7 +776,12 @@ LONG lParam;
 #endif /* DEBUG */
 
 	case WM_LBUTTONDBLCLK:
-		DoRulerDblClick(MAKEPOINT(lParam), fTrue);
+		{
+		struct PT pt;
+		pt.xp = (short)LOWORD(lParam);
+		pt.yp = (short)HIWORD(lParam);
+		DoRulerDblClick(pt, fTrue);
+		}
 		break;
 
 	case WM_CREATE:
@@ -233,7 +816,8 @@ LONG lParam;
 			/* terminate Block or Extend or dyadic move mode if on */
 			SpecialSelModeEnd();
 			Assert (vpreb == NULL);
-			pt = MAKEPOINT (lParam);
+			pt.xp = (short)LOWORD(lParam);
+			pt.yp = (short)HIWORD(lParam);
 			if (pt.yp >= ypMarkTop && pt.yp <= ypMarkBottom)
 				/* point is in the mark portion of the ruler */
 				DragMark (hrsd, pt);
@@ -391,6 +975,7 @@ BOOL fAbortOK;
 	if (fChangeAll)
 		{  /* first time around, everything is "different" */
 		SetWords (&papDiffProp, 0xffff, cwPAP);
+		SetWords (&papDiffGray, 0xffff, cwPAP);
 		fDiffProp = fTrue;
 		fDiffGray = fTrue;
 
@@ -928,6 +1513,66 @@ ScrollRuler ()
 
 /* RULER PAINTING FUNCTIONS */
 
+#ifdef OPUS_X64
+static void DrawWord95RulerBand(hdc, preb, ypTop, ypBottom)
+HDC hdc;
+struct REB *preb;
+int ypTop, ypBottom;
+{
+	RECT rcClient, rcBand, rcWrite;
+	struct RSD **hrsd = preb->hrsd;
+	int xpLeft, xpRight;
+
+	GetClientRect((*hrsd)->hwndMark, &rcClient);
+	rcBand.left = max(rcClient.left, preb->xpLeft);
+	rcBand.right = min(rcClient.right, preb->xpRight);
+	rcBand.top = max(rcClient.top, ypTop);
+	rcBand.bottom = min(rcClient.bottom, ypBottom);
+	if (rcBand.right <= rcBand.left || rcBand.bottom <= rcBand.top)
+		return;
+
+	FillRect(hdc, &rcBand, GetSysColorBrush(COLOR_BTNFACE));
+	xpLeft = (*hrsd)->xpZero;
+	xpRight = XpMarkFromXaMark((*hrsd)->dxaColumnNorm, hrsd);
+	if (xpRight < xpLeft)
+		{
+		int xp = xpLeft;
+		xpLeft = xpRight;
+		xpRight = xp;
+		}
+	if (xpLeft < rcClient.left || xpLeft >= rcClient.right)
+		xpLeft = rcClient.left + 2;
+	if (xpRight <= xpLeft || xpRight > rcClient.right)
+		xpRight = rcClient.right - 2;
+	rcWrite = rcBand;
+	rcWrite.left = max(rcBand.left, xpLeft);
+	rcWrite.right = min(rcBand.right, xpRight);
+	if (rcWrite.right > rcWrite.left)
+		FillRect(hdc, &rcWrite, GetSysColorBrush(COLOR_WINDOW));
+}
+
+static void FrameWord95Ruler(hdc, preb)
+HDC hdc;
+struct REB *preb;
+{
+	RECT rcClient, rcWrite;
+	struct RSD **hrsd = preb->hrsd;
+
+	GetClientRect((*hrsd)->hwndMark, &rcClient);
+	rcWrite = rcClient;
+	rcWrite.left = max(rcClient.left, (*hrsd)->xpZero);
+	rcWrite.right = min(rcClient.right,
+			XpMarkFromXaMark((*hrsd)->dxaColumnNorm, hrsd));
+	if (rcWrite.left < rcClient.left || rcWrite.left >= rcClient.right)
+		rcWrite.left = rcClient.left + 2;
+	if (rcWrite.right <= rcWrite.left || rcWrite.right > rcClient.right)
+		rcWrite.right = rcClient.right - 2;
+	DrawEdge(hdc, &rcClient, EDGE_RAISED, BF_RECT);
+	if (rcWrite.right > rcWrite.left)
+		DrawEdge(hdc, &rcWrite, EDGE_SUNKEN, BF_RECT);
+}
+#endif
+
 
 /*  PaintRuler
 */
@@ -977,6 +1622,13 @@ int rpc;
 		ErrorNoMemory(eidNoMemDisplay);
 		goto LRetCleanup;
 		}
+#ifdef OPUS_X64
+	if (rpc & rpcmScale)
+		DrawWord95RulerBand(hdc, preb, 0, ypScaleBottom);
+	if (rpc & rpcmMark)
+		DrawWord95RulerBand(hdc, preb, ypMark, ypMarkBottom);
+	fErased = fTrue;
+#endif
 #ifdef WIN23
 	if (vsci.fWin3Visuals)
 		hbrOld = SelectObject(hdc, vdbmgDevice != dbmgEGA3 ? vhbrLtGray : vhbrGray);
@@ -1013,6 +1665,9 @@ int rpc;
 					dypMark);
 		}
 
+#ifdef OPUS_X64
+	FrameWord95Ruler(hdc, preb);
+#endif
 
 LRetCleanup:
 	/* clean up */
@@ -1224,7 +1879,11 @@ BOOL fErased;
 #ifdef WIN23
 				BltRulerMark (hdc, preb,
 						XpMarkFromXaMark (prsd->pap.rgdxaTab [itbd], hrsd),
+#ifdef OPUS_X64
+						((unsigned char)prsd->pap.rgtbd [itbd]) & 7, ms, fFalse);
+#else
 						((struct TBD)prsd->pap.rgtbd [itbd]).jc, ms, fFalse);
+#endif
 #else
 				BltRulerMark (hdc, preb,
 						XpMarkFromXaMark (prsd->pap.rgdxaTab [itbd], hrsd),
@@ -2217,6 +2876,7 @@ BOOL fErased;
 #else
 	DrawRulerTicks(hdc, hrsd, dxa, 0, ut, preb->xpRight, fTrue);
 #endif /* REVIEW */
+#ifndef OPUS_X64
 	/*****
 		3D effect for ticks. I repeated the loop to avoid switching
 		brushes constantly. 
@@ -2257,6 +2917,7 @@ BOOL fErased;
 #else
 	DrawRulerTicks(hdc, hrsd, dxa, -1, ut, preb->xpRight, fFalse);
 #endif /* REVIEW */
+#endif /* !OPUS_X64 */
 	SelectObject(hdc, vhbrBlack);
 
 	if (hfontStatLine && hfontOld)
@@ -2311,6 +2972,107 @@ struct REB * preb;
 int xp, imk, ms;
 int fErase;	/* are we removing the mark? For color we have different ROPs */
 {
+#ifdef OPUS_X64
+	int ypTop = ypMark + 1;
+	int ypBottom = ypMarkBottom - 2;
+	int ypMiddle = (ypTop + ypBottom) / 2;
+	int ropOld;
+	COLORREF color = ms == msGray ? GetSysColor(COLOR_GRAYTEXT) : RGB(0, 0, 0);
+	HPEN hpen, hpenOld;
+	HBRUSH hbr, hbrOld;
+	POINT rgpt[3];
+	RECT rc;
+
+	if (xp + 8 < preb->xpLeft || xp - 8 > preb->xpRight)
+		return;
+	if (fErase)
+		{
+		int xpWriteLeft = XpMarkFromXaMark(0, preb->hrsd);
+		int xpWriteRight = XpMarkFromXaMark((*preb->hrsd)->dxaColumnNorm,
+				preb->hrsd);
+		rc.left = xp - 8;
+		rc.right = xp + 9;
+		rc.top = ypMark;
+		rc.bottom = ypMarkBottom;
+		FillRect(hdc, &rc, GetSysColorBrush(
+				xp >= xpWriteLeft && xp <= xpWriteRight ?
+				COLOR_WINDOW : COLOR_BTNFACE));
+		return;
+		}
+
+	hpen = CreatePen(PS_SOLID, 1, color);
+	hbr = CreateSolidBrush(ms == msInvert ? RGB(255, 255, 255) :
+			(ms == msGray ? GetSysColor(COLOR_BTNFACE) : RGB(255, 255, 255)));
+	hpenOld = SelectObject(hdc, hpen);
+	hbrOld = SelectObject(hdc, hbr);
+	ropOld = SetROP2(hdc, ms == msInvert ? R2_NOTXORPEN : R2_COPYPEN);
+
+	switch (imk)
+		{
+		case imkTabLeft:
+			MoveToEx(hdc, xp, ypTop, NULL);
+			LineTo(hdc, xp, ypBottom - 2);
+			LineTo(hdc, xp + 5, ypBottom - 2);
+			break;
+		case imkTabCenter:
+			MoveToEx(hdc, xp, ypTop, NULL);
+			LineTo(hdc, xp, ypBottom - 2);
+			MoveToEx(hdc, xp - 4, ypBottom - 2, NULL);
+			LineTo(hdc, xp + 5, ypBottom - 2);
+			break;
+		case imkTabRight:
+			MoveToEx(hdc, xp, ypTop, NULL);
+			LineTo(hdc, xp, ypBottom - 2);
+			LineTo(hdc, xp - 5, ypBottom - 2);
+			break;
+		case imkTabDecimal:
+			MoveToEx(hdc, xp, ypTop, NULL);
+			LineTo(hdc, xp, ypBottom - 2);
+			MoveToEx(hdc, xp - 3, ypBottom - 2, NULL);
+			LineTo(hdc, xp + 2, ypBottom - 2);
+			SetPixel(hdc, xp + 4, ypBottom - 3, color);
+			break;
+		case imkIndLeft1:
+			rgpt[0].x = xp - 6; rgpt[0].y = ypTop;
+			rgpt[1].x = xp + 6; rgpt[1].y = ypTop;
+			rgpt[2].x = xp;     rgpt[2].y = min(ypBottom, ypTop + 7);
+			Polygon(hdc, rgpt, 3);
+			break;
+		case imkIndLeft:
+		case imkIndRight:
+			rgpt[0].x = xp - 6; rgpt[0].y = ypBottom - 3;
+			rgpt[1].x = xp + 6; rgpt[1].y = ypBottom - 3;
+			rgpt[2].x = xp;     rgpt[2].y = max(ypTop, ypBottom - 10);
+			Polygon(hdc, rgpt, 3);
+			if (imk == imkIndLeft)
+				Rectangle(hdc, xp - 4, ypBottom - 3, xp + 5, ypBottom + 1);
+			break;
+		case imkDefTab:
+			Rectangle(hdc, xp - 1, ypMiddle, xp + 2, ypMiddle + 3);
+			break;
+		case imkTLeft:
+		case imkTableCol:
+			Rectangle(hdc, xp - 3, ypTop + 1, xp + 4, ypBottom);
+			MoveToEx(hdc, xp, ypTop + 1, NULL);
+			LineTo(hdc, xp, ypBottom);
+			break;
+		case imkLeftMargin:
+		case imkRightMargin:
+			rgpt[0].x = xp; rgpt[0].y = ypMiddle;
+			rgpt[1].x = xp + (imk == imkLeftMargin ? 6 : -6);
+			rgpt[1].y = ypTop;
+			rgpt[2].x = rgpt[1].x; rgpt[2].y = ypBottom;
+			Polygon(hdc, rgpt, 3);
+			break;
+		}
+
+	SetROP2(hdc, ropOld);
+	SelectObject(hdc, hpenOld);
+	SelectObject(hdc, hbrOld);
+	DeleteObject(hpen);
+	DeleteObject(hbr);
+	return;
+#else
 	struct BMI *pbmi = &mpidrbbmi [idrbRulerMarks3];
 	int dxp = pbmi->dxpEach;
 	int ddxp = dxp / 2;
@@ -2340,6 +3102,7 @@ int fErase;	/* are we removing the mark? For color we have different ROPs */
 		BitBlt (hdc, (xp - ddxp), ypMark, dxp, pbmi->dyp, pmdcd->hdc,
 				xpSrc, 0, rop);
 		}
+#endif /* OPUS_X64 */
 }
 
 #endif /* WIN23 */

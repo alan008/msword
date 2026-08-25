@@ -432,6 +432,7 @@ uns bstRng;
 
 
 /* %%Function:PpvAllocCbWW %%Owner:bradch */
+#ifndef OPUS_X64
 void ** PpvAllocCbWW(sb, cb)
 SB sb;
 unsigned cb;
@@ -447,6 +448,7 @@ unsigned cb;
 
 	return ppv;
 }
+#endif
 
 
 csconst char csszWordBasic [] = SzKey("WordBASIC", WordBASIC);

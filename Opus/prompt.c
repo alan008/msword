@@ -902,11 +902,15 @@ InvalPrompt()
 /*  NOTE: Messages bound for this WndProc are filtered in wprocn.asm */
 
 /* %%Function:PromptWndProc %%Owner:PETERJ */
+#ifdef OPUS_X64
+LRESULT CALLBACK PromptWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+#else
 EXPORT LONG FAR PASCAL PromptWndProc (hwnd, message, wParam, lParam)
 register HWND hwnd;
 register unsigned message;
 WORD wParam;
 LONG lParam;
+#endif
 {
 
 #ifdef SHOWWNDPROC

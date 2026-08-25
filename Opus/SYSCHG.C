@@ -48,6 +48,9 @@ DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 #include "layout.h"
 #include "rareflag.h"
 #include "resource.h"
+#ifdef OPUS_X64
+#include <string.h>
+#endif
 
 
 extern CHAR	    	szDoc[];
@@ -504,7 +507,7 @@ BOOL FGetPrinterFromProfile()
 			(LPSTR)&chNull,
 			(LPSTR)szPrinter, ichMaxProfileSz);
 
-	if ((pch = index(szPrinter, ',')) == 0)
+	if ((pch = strchr(szPrinter, ',')) == 0)
 		goto LFail;
 
 	/* Remove any trailing spaces from the printer name. */
@@ -639,7 +642,7 @@ EndFound:
 		}
 
 	/* Parse the ".drv" out of the driver. */
-	if ((pch = index(*ppchDriver, '.')) != 0 && 
+	if ((pch = strchr(*ppchDriver, '.')) != 0 && 
 			!FNeNcRgch(pch, SzFrame(".drv"), 4))
 		{
 		*pch = '\0';
@@ -656,12 +659,25 @@ EndFound:
 	state changes such that the available font list might have changed.
 	It enumerates the fonts available on the passed hdc device,
 	adding them to *phsttbPaf, and to vhsttbFont if necessary */
+#ifdef OPUS_X64
+struct OPUS_FONT_ENUM_CONTEXT
+	{
+	struct STTB ***phsttbPaf;
+	struct PAF *ppaf;
+	};
+int CALLBACK FontNameEnum(const LOGFONTA *, const TEXTMETRICA *, DWORD, LPARAM);
+int CALLBACK FontSizeEnum(const LOGFONTA *, const TEXTMETRICA *, DWORD, LPARAM);
+#endif
+
 /* %%Function:FillHsttbPaf %%Owner:davidbo */
 FillHsttbPaf(phsttbPaf)
 struct STTB ***phsttbPaf;
 {
 	extern FARPROC lpFontNameEnum;
 	int tc;
+#ifdef OPUS_X64
+	struct OPUS_FONT_ENUM_CONTEXT context;
+#endif
 
 	FreePhsttb( phsttbPaf );
 	Assert( vpri.hdc != NULL );
@@ -672,8 +688,14 @@ struct STTB ***phsttbPaf;
 	tc = GetDeviceCaps(vpri.hdc, TEXTCAPS);
 
 /* fEnumerationComplete = */
+#ifdef OPUS_X64
+	context.phsttbPaf = phsttbPaf;
+	context.ppaf = 0;
+	EnumFontsA(vpri.hdc, NULL, FontNameEnum, (LPARAM)&context);
+#else
 	EnumFonts( vpri.hdc, NULL /*lpFaceName */, lpFontNameEnum, 
 			MAKELONG( phsttbPaf, 0 ) );
+#endif
 
 }
 
@@ -698,6 +720,10 @@ csconst BYTE rghpsCanned [] = {
 	the caller of EnumFonts */
 
 /* %%Function:FontNameEnum %%Owner:davidbo */
+#ifdef OPUS_X64
+int CALLBACK FontNameEnum(const LOGFONTA *lplf, const TEXTMETRICA *lptm,
+		DWORD fty, LPARAM lParam)
+#else
 EXPORT BOOL FAR PASCAL FontNameEnum( lplf, lptm, fty, dw )
 LPLOGFONT  lplf;
 LPTEXTMETRIC lptm;
@@ -708,10 +734,17 @@ int fty;            /* font type:
 	struct PL   ***phsttbPaf;
 	struct PAF  *ppaf;
 } dw;
+#endif
 {
 	extern FARPROC lpFontSizeEnum;
 	extern struct STTB **vhsttbFont;
+#ifdef OPUS_X64
+	struct OPUS_FONT_ENUM_CONTEXT *pdw =
+			(struct OPUS_FONT_ENUM_CONTEXT *)lParam;
+	struct STTB **hsttbPaf = *pdw->phsttbPaf;
+#else
 	struct STTB **hsttbPaf = *dw.phsttbPaf;
+#endif
 	int ibstFont, ibstPaf;
 	int tc;
 	CHAR rgbPaf [cbPafLast];
@@ -831,8 +864,13 @@ LNoLimits:
 else  if (tc & TC_RA_ABLE)
 {
 LNotVectorFont:
+#ifdef OPUS_X64
+	pdw->ppaf = ppaf;
+	EnumFontsA(vpri.hdc, (LPCSTR)pffn->szFfn, FontSizeEnum, (LPARAM)pdw);
+#else
 	dw.ppaf = ppaf;
 	EnumFonts( vpri.hdc, (LPSTR) pffn->szFfn, lpFontSizeEnum, dw );
+#endif
 }
 else
 {
@@ -862,6 +900,10 @@ return fTrue;
 	font size available on the device. */
 
 /* %%Function:FontSizeEnum %%Owner:davidbo */
+#ifdef OPUS_X64
+int CALLBACK FontSizeEnum(const LOGFONTA *lplf, const TEXTMETRICA *lptm,
+		DWORD fty, LPARAM lParam)
+#else
 EXPORT BOOL FAR PASCAL FontSizeEnum( lplf, lptm, fty, dw )
 LPLOGFONT  lplf;
 LPTEXTMETRIC lptm;
@@ -872,6 +914,7 @@ int fty;            /* font type:
 	struct PL   ***phsttbPaf;
 	struct PAF  *ppaf;
 } dw;
+#endif
 {
 /* Add this size to the PAF */
 
@@ -879,8 +922,15 @@ int fty;            /* font type:
 	CommSzNum( SzFrame("  FontSizeEnum, hps = "),UMultDiv(lptm->tmHeight - lptm->tmInternalLeading,
 			144 /* hpsInch */,  vfli.dyuInch ));
 #endif
+#ifdef OPUS_X64
+	AddHpsToPaf(((struct OPUS_FONT_ENUM_CONTEXT *)lParam)->ppaf,
+			UMultDiv(lptm->tmHeight - lptm->tmInternalLeading,
+			144 /* hpsInch */, vfli.dyuInch));
+	return fTrue;
+#else
 	AddHpsToPaf( dw.ppaf, UMultDiv(lptm->tmHeight - lptm->tmInternalLeading,
 			144 /* hpsInch */,  vfli.dyuInch )) ;
+#endif
 }
 
 
@@ -948,11 +998,19 @@ int ibstFont;
 
 
 /* P R O F I L E  S T R I N G S */
+#ifdef OPUS_X64
+csconst CHAR * const rgstSection [] =
+{
+	"intl",
+	"Microsoft Word",
+};
+#else
 csconst CHAR rgstSection [][] =
 {
 	StSharedKey("intl",intl),
 			stAppDef,
 };
+#endif
 
 
 #define iszIntl     0
@@ -962,6 +1020,43 @@ csconst CHAR rgstSection [][] =
 #define chRespNo        'N'
 #define chRespYes       'Y'
 
+#ifdef OPUS_X64
+csconst struct PST
+{
+	BYTE istSection;
+	const CHAR *stProfile;
+	const CHAR *stDefault;
+}
+rgpst [] =
+{
+	{ iszIntl, "sDecimal", "." },
+	{ iszIntl, "sCurrency", "$" },
+	{ iszIntl, "sThousand", "," },
+	{ iszIntl, "sList", "," },
+	{ iszIntl, "iDate", "0" },
+	{ iszIntl, "sDate", "/" },
+	{ iszIntl, "sTime", ":" },
+	{ iszIntl, "s1159", "am" },
+	{ iszIntl, "s2359", "pm" },
+	{ iszIntl, "iLZero", "0" },
+	{ iszIntl, "iCurrency", "0" },
+	{ iszIntl, "iDigits", "2" },
+	{ iszApp, "DOC-Extension", ".DOC" },
+	{ iszApp, "DOT-Extension", ".DOT" },
+	{ iszApp, "BAK-Extension", ".BAK" },
+	{ iszApp, "", "" },
+	{ iszApp, "LoadCore", "" },
+	{ iszApp, "Conversion", "" },
+	{ iszApp, "DrawAppName", "EDITPIC.EXE" },
+	{ iszApp, "DrawAppClass", "EDITPIC" },
+	{ iszIntl, "iCountry", "001" },
+	{ iszIntl, "sP", "P" },
+	{ iszIntl, "sS", "S" },
+	{ iszIntl, "iTime", "0" },
+	{ iszApp, "NovellNet", "" },
+	{ iszApp, "As400", "" },
+};
+#else
 csconst struct PST
 {  /* profile string table */
 	BYTE istSection;
@@ -1004,6 +1099,7 @@ rgpst [] =
 	{ iszApp,  St("NovellNet"),     ""           },
 	{ iszApp,  St("As400"),		""		},
 };
+#endif
 
 
 #define ipstDecimal     0
@@ -1049,14 +1145,22 @@ BOOL fForceDefault;
 	CHAR *pch;
 	CHAR szSection [cchMaxProfileStr];
 	CHAR szProfile [cchMaxProfileStr];
+#ifndef OPUS_X64
 	CHAR far *lpst;
+#endif
 
+#ifdef OPUS_X64
+	CchCopySz(rgstSection[rgpst[ipst].istSection], szSection);
+	CchCopySz(rgpst[ipst].stProfile, szProfile);
+	CchCopySz(rgpst[ipst].stDefault, szDefault);
+#else
 	lpst = rgstSection[rgpst[ipst].istSection];
 	*(CHAR far *)bltbx(lpst + 1, (LPSTR)szSection, *lpst) = 0;
 	lpst = rgpst[ipst].stProfile;
 	*(CHAR far *)bltbx(lpst + 1, (LPSTR)szProfile, *lpst) = 0;
 	lpst = rgpst[ipst].stDefault;
 	*(CHAR far *)bltbx(lpst + 1, (LPSTR)szDefault, *lpst) = 0;
+#endif
 
 	Assert (CchSz (szSection) <= cchMaxProfileStr && 
 			CchSz (szProfile) <= cchMaxProfileStr && 
@@ -1429,7 +1533,7 @@ int UlmFromDrvWinIni()
 			bltbyte(SzFrameKey(".DRV",DRV), pch - 1, 5);
 
 			/* The driver is not resident; attempt to load it. */
-			if ((hDriver = LoadLibrary((LPSTR)szDriver)) < 32)
+			if ((hDriver = LoadLibrary((LPSTR)szDriver)) == NULL)
 				/* Cannot load library */
 				return ulm;
 

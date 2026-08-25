@@ -48,7 +48,11 @@ struct DDES     vddes =
 	};
 
 
-csconst CHAR stAppDde[] = St("WinWord");
+#ifdef OPUS_X64
+static csconst CHAR stAppDde[] = { 7, 'W', 'i', 'n', 'W', 'o', 'r', 'd' };
+#else
+static csconst CHAR stAppDde[] = St("WinWord");
+#endif
 
 /* D O  D D E  I D L E */
 /*  Performs the idle time operations required for dde.
@@ -144,11 +148,15 @@ LInterrupt:
 /* WndProc for dde channels */
 /*  NOTE: Messages bound for this WndProc are filtered in wprocn.asm */
 /*  %%Function:DdeChnlWndProc %%Owner:peterj  */
+#ifdef OPUS_X64
+LRESULT CALLBACK DdeChnlWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+#else
 EXPORT LONG FAR PASCAL DdeChnlWndProc (hwnd, message, wParam, lParam)
 HWND hwnd;
 unsigned message;
 WORD wParam;
 LONG lParam;
+#endif
 {
 
 	/*  this window only pays attention to DDE messages */
@@ -781,7 +789,7 @@ CHAR *st;
 
 /* D E L E T E  A T O M */
 /*  %%Function:DeleteAtom %%Owner:peterj  */
-DeleteAtom (atom)
+void DeleteAtom (atom)
 ATOM atom;
 
 {

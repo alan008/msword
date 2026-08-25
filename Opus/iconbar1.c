@@ -41,8 +41,13 @@ extern HWND         vhwndRibbon;
 extern struct MERR  vmerr;
 extern int          vdbmgDevice;
 #ifdef WIN23
+#ifdef OPUS_X64
+WNDPROC		lpfnSdmWndProc;
+WNDPROC		lpfnIconDlgWndProc;
+#else
 FARPROC		lpfnSdmWndProc;
 FARPROC		lpfnIconDlgWndProc;
+#endif
 extern HBRUSH vhbrLtGray;
 extern HBRUSH vhbrGray;
 extern HBRUSH vhbrWhite;
@@ -51,7 +56,11 @@ HDLG HdlgHibsDlgCur(HIBS);
 
 /* W R E F  F R O M  H W N D  I B */
 /* %%Function:WRefFromHwndIb %%Owner:peterj */
+#ifdef OPUS_X64
+NATIVE UINT_PTR WRefFromHwndIb(hwnd)
+#else
 NATIVE WORD WRefFromHwndIb(hwnd)
+#endif
 HWND hwnd;
 {
 	AssertH(HibsFromHwndIb(hwnd));
@@ -92,11 +101,15 @@ struct IBB **ppibb;
 /*  NOTE: Messages bound for this WndProc are filtered in wprocn.asm */
 
 /* %%Function:IconBarWndProc %%Owner:peterj */
+#ifdef OPUS_X64
+LRESULT CALLBACK IconBarWndProc(HWND hwnd, UINT wMessage, WPARAM wParam, LPARAM lParam)
+#else
 EXPORT LONG FAR PASCAL IconBarWndProc(hwnd, wMessage, wParam, lParam)
 HWND hwnd;
 unsigned wMessage;
 WORD wParam;
 LONG lParam;
+#endif
 {
 	HIBS hibs;
 	WORD hdlg;
@@ -152,7 +165,8 @@ LONG lParam;
 					SetErrorMat(matMem);
 					break;
 					}
-				pt = MAKEPOINT(lParam);
+				pt.xp = (short)LOWORD(lParam);
+				pt.yp = (short)HIWORD(lParam);
 				iibb = IibbFromHibsPt(hibs, pt);
 
 				if (!FMouseHitIibb(hibs, iibb, &pibb))
@@ -174,7 +188,7 @@ LONG lParam;
 #endif /* WIN23 */
 					rc = pibb->rc;
 					while (FStillDownReplay(&pt,fFalse))
-						if (PtInRect((LPRECT)&rc, pt) != fHilite)
+						if (FPtInRect(pt, &rc) != fHilite)
 #ifdef WIN23
 							ToggleButton(hwnd, iibb, fHilite = !fHilite);
 #else
@@ -227,6 +241,7 @@ LONG lParam;
 			{
 			int iibb;
 			struct IBB *pibb;
+			struct PT pt;
 
 			if (GetMessageTime() < vcmsecHelp)  /* Abort if help mode */
 				return(fTrue);
@@ -237,8 +252,10 @@ LONG lParam;
 				break;
 				}
 			hibs = HibsFromHwndIb(hwnd);
+			pt.xp = (short)LOWORD(lParam);
+			pt.yp = (short)HIWORD(lParam);
 			if (!FMouseHitIibb(hibs, 
-					iibb = IibbFromHibsPt(hibs, MAKEPOINT(lParam)), &pibb))
+					iibb = IibbFromHibsPt(hibs, pt), &pibb))
 				CallIbProc(hibs, ibmDblClk, iibb, wParam, lParam);
 			break;
 			}
@@ -258,6 +275,9 @@ LONG lParam;
 		PaintHwndIb(hwnd);
 		break;
 
+#ifdef OPUS_X64
+	case WM_SHOWWINDOW:
+#endif
 	case WM_SETVISIBLE:
 		hibs = HibsFromHwndIb(hwnd);
 		if (hibs != hNil && (*hibs)->iibbDlg != iibbNil)
@@ -327,20 +347,29 @@ LDefault:
 }
 
 #ifdef WIN23
+#ifdef OPUS_X64
+LRESULT CALLBACK IconDlgWndProc(HWND hwnd, UINT message, WPARAM wParam,
+		LPARAM lParam)
+#else
 long EXPORT FAR PASCAL IconDlgWndProc(hwnd, message, wParam, lParam)
 HWND      hwnd;
 unsigned  message;
 WORD      wParam;
 LONG      lParam;
+#endif
 {
 	DWORD clrWindow;
+#ifdef OPUS_X64
+	LRESULT rval;
+#else
 	LONG rval;
+#endif
 	if (message == WM_ERASEBKGND || message == WM_PAINT)
 		{
 		clrWindow = dac.clrWindow;
 		dac.clrWindow = vdbmgDevice != dbmgEGA3 ? rgbLtGray : rgbGray;
 		}
-	rval = CallWindowProc(lpfnSdmWndProc, hwnd, message, wParam, lParam);
+	rval = CallWindowProc((WNDPROC)lpfnSdmWndProc, hwnd, message, wParam, lParam);
 	if (message == WM_ERASEBKGND || message == WM_PAINT)
 		{
 		dac.clrWindow = clrWindow;
@@ -512,7 +541,7 @@ struct PT pt;
 
 	for (iibb = 0; iibb < iibbMac; iibb++, pibb++)
 		if (mpibitgrpf[pibb->ibit].fHasCoord)
-			if (PtInRect((LPRECT)&pibb->rc, pt))
+			if (FPtInRect(pt, &pibb->rc))
 				return iibb;
 
 	return iibbNil;

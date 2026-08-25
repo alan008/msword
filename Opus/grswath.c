@@ -492,8 +492,13 @@ CO		rgcoSrc[];
 
 #ifdef WIN
 	icoDevMac = 2;
+	#ifdef OPUS_X64
+	rgcoAvail[0] = OpusCoFromValue(coBlack);
+	rgcoAvail[1] = OpusCoFromValue(coWhiteGR);
+	#else
 	rgcoAvail[0] = coBlack;
 	rgcoAvail[1] = coWhiteGR;
+	#endif
 	ppc->cplOut = 1;
 	fBlack = fFalse;
 #endif /* WIN */
@@ -582,7 +587,11 @@ CO		rgcoSrc[];
 			{
 			for (ico = 0; ico < cco; ++ico)
 				{
+				#ifdef OPUS_X64
+				rgcoSrc[ico] = OpusCoFromValue(mpicodns[ppc->rgico[ico]]);
+				#else
 				rgcoSrc[ico] = mpicodns[ppc->rgico[ico]];
+				#endif
 				}
 			}
 
@@ -593,7 +602,11 @@ CO		rgcoSrc[];
 		lpbPat = LpLockHp(HpOfSbIb(ppc->sbPat, 0));
 		for (ico = 0; ico < cco; ++ico)
 			{
+			#ifdef OPUS_X64
+			dns = (int)OpusCoValue(rgcoSrc[ico]);
+			#else
 			dns = rgcoSrc[ico];
+			#endif
 			for (pat = 1; pat < patMac; ++pat)	/* find density match */
 				{
 				if (dns <= mppatdns[pat])

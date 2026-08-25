@@ -73,12 +73,24 @@ extern CP  CpLimBlock();
 			each level so we could do outline numbering according to the rules
 			in the Chicago Manual of Style.  Note, we kludged this in the
 			auto-renum case, but have no work-around for manual. (davidbo) */
+#ifdef OPUS_X64
+/* StringMap supplied counted-string initializers to the 16-bit compiler.
+ * Preserve those exact ST bytes explicitly for the native compiler. */
+static const CHAR stRpfLegal[] = "\0221.1.1.1.1.1.1.1.1.";
+static const CHAR stRpfOutline[] = "\022I.A.1.a)1)a)i)a)i)";
+static const CHAR stRpfSequence[] = "\0221.1.1.1.1.1.1.1.1.";
+static const CHAR * const mprpfM1stFormat[] =
+{
+	stRpfLegal, stRpfOutline, stRpfSequence
+};
+#else
 csconst CHAR mprpfM1stFormat [][] =
 {
 	/* legal */     St("1.1.1.1.1.1.1.1.1."),
 			/* outline */   St("I.A.1.a)1)a)i)a)i)"),
 			/* sequence */  St("1.1.1.1.1.1.1.1.1.")
 };
+#endif
 
 
 csconst int mprpfM1flt [] = { 

@@ -583,7 +583,7 @@ OKCanButton(x, y, dx, dy, fCancel)
 		bitslot.fDefault = bitslot.fDismissCab = fTrue;
 	bitslot.fDismiss = fTrue;
 	bitslot.fStandardTitle = fTrue;
-	ptm->bitSlot = bitslot;
+	ptm->bitSlot = bitslot.b;
 }
 
 
@@ -684,7 +684,7 @@ IRBAddNewRadioButtonToGroup()
 		* The first button in a group has id 0, second has id 1, etc.
 		* The last button in a group will have the fLastButton bit set. */
 
-	return ((*pudlg->hdlt)->rgtm[ctmLastRadioButton].bitSlot &= bitslot) + 1;
+	return ((*pudlg->hdlt)->rgtm[ctmLastRadioButton].bitSlot &= bitslot.b) + 1;
 }
 
 
@@ -730,7 +730,7 @@ SD huge * hpsd;
 	bitslot.b = 0;
 	bitslot.iButton = IRBAddNewRadioButtonToGroup();
 	bitslot.fLastButton = fTrue;
-	ptm->bitSlot = bitslot;
+	ptm->bitSlot = bitslot.b;
 	pudlg->ctmLastRadioButton = pudlg->ctmAll - 1;
 }
 
@@ -831,7 +831,7 @@ ELK elk;
 	bitslot.b = 0;
 	bitslot.fEINotLastInGroup = 1;	 /* ditto */
 	bitslot.b = 0x12;
-	ptm->bitSlot = bitslot;
+	ptm->bitSlot = bitslot.b;
 
 	/* Add handle-to-text to array of cab values */
 	pudlg = *vhudlg;
@@ -844,7 +844,7 @@ ELK elk;
 
 	bitslot.b = 0;
 	bitslot.LBdtmcGroup = 1;
-	ptm->bitSlot = bitslot;
+	ptm->bitSlot = bitslot.b;
 	ptm->wSlot = folbComboAtomic | folbSorted;
 
 	if ((hsttb = HsttbInit(0, fTrue)) == hNil)

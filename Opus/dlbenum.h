@@ -51,7 +51,14 @@
 
 typedef struct _entbl {
 				int  iMax;
+#ifdef OPUS_X64
+				/* Native builds keep the localized labels as a pointer table;
+				 * the original compiler's ragged counted-string array extension
+				 * has no standard C equivalent. */
+				const CHAR *rgst[cCharColor];
+#else
 				CHAR rgst[][];
+#endif
 				}            ENTBL;
 
 

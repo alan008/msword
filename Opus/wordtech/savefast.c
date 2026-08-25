@@ -269,7 +269,11 @@ FC vfcPicPrevExtLim;
 FC vfcPicPrevExtPageLim;
 
 /* fast io block for fast output buffering & flushing */
+#ifdef OPUS_X64
+struct FILE_FBB	vfbb;
+#else
 struct FBB	vfbb;
+#endif
 
 /* FQuicksaveOk, etc moved to save.c to avoid swapping savefast.c in during
 non-native saves. */
@@ -1365,7 +1369,7 @@ int     *pfPieceTableItem;
 					{
 					vpqsib->ipcd = IInPlc(hplcpcd, vpqsib->cpPicFetch - 1);
 					vpqsib->cpPicFetchLim =  CpPlc(hplcpcd, vpqsib->ipcd + 1);
-					if (ipcd + 1 == IMacPlc(hplcpcd))
+					if (vpqsib->ipcd + 1 == IMacPlc(hplcpcd))
 						vpqsib->cpPicFetchLim--;
 					}
 				}

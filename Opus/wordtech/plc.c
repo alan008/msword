@@ -59,7 +59,7 @@ struct PLC *pplc;
 
 #endif /* MAC */
 
-#ifdef MAC /* in fetchn.asm if WIN */
+#if defined(MAC) || defined(OPUS_X64) /* C reference body replaces fetchn.asm on x64 */
 /* D C P  A D J U S T */
 /* in NATIVE code, +DcpAdjust() should be coded open in most cases as:
 if icp >= icpAdjust then cpInRegister += dcpAdjust;
@@ -178,7 +178,7 @@ LMult:
 
 #endif /* MAC */
 
-#ifdef MAC /* in fetchn.asm if WIN */
+#if defined(MAC) || defined(OPUS_X64) /* C reference body replaces fetchn.asm on x64 */
 /* I  I N  P L C  2 */
 /* Like IInPlc, but looks only at cp's after iFirst.
 /* NOTE: search will not work for cp's less that rgcp[iFirst] + dcpAdjust(icp)
@@ -249,6 +249,7 @@ LRet:
 				&& *lpcp + DcpAdjust(pplc, icpAdjust)
 				== *(lpcp + 1) + DcpAdjust(pplc, icpAdjust + 1);
 				icpAdjust++, lpcp++)
+				;
 		}
 #endif /* WIN */
 	return(icpAdjust);
@@ -452,7 +453,7 @@ CP cp; int icpLim;
 
 #endif /* MAC */
 
-#ifdef MAC /* in editn.asm if WIN */
+#if defined(MAC) || defined(OPUS_X64) /* C reference body replaces editn.asm on x64 */
 /* A D J U S T  H P L C */
 /* does lazy adjustment of hplc by maintaining an adjustment interval in PLC.
 	the adjustment interval is [pplc->icpAdjust, pplc->iMac]. The amount to
@@ -719,7 +720,11 @@ interior. Eg. entry is from [2, 4), adjust >= 3, still has to adjust what is
 					pdr = PdrFetch(pedl->hpldr, idr, &drfFetch);
 							if (pdr->cpFirst >= cp)
 							pdr->cpFirst += dcp;
+							#ifdef OPUS_X64
+							C_AdjustHplcedlCps(pdr->hplcedl, cp, dcp);
+							#else
 							AdjustHplcedlCps(pdr->hplcedl, cp, dcp);
+							#endif
 					}
 				}
 			if (*pcp < cp) break;
@@ -893,7 +898,20 @@ HANDNATIVE PutPlcLastProc()
 
 #endif /* MAC */
 
-#ifdef MAC /* in resident.asm if WIN */
+#ifdef OPUS_X64
+/* The Win16 public name was supplied by editn.asm while the C body used the
+ * C_ prefix.  Preserve both entry points in the flat build. */
+int AdjustHplcedlCps(hplcedl, cp, dcp)
+struct PLCEDL **hplcedl;
+CP cp;
+CP dcp;
+{
+	C_AdjustHplcedlCps(hplcedl, cp, dcp);
+	return 0;
+}
+#endif
+
+#if defined(MAC) || defined(OPUS_X64) /* C reference body replaces resident.asm on x64 */
 /* Q  I N  P L C */
 /* returns far pointer to i'th foo in plc */
 /* %%Function:QInPlc %%Owner:davidlu */
@@ -969,7 +987,7 @@ CP cp;
 
 #endif /* MAC */
 
-#ifdef MAC /* in resident.asm if WIN */
+#if defined(MAC) || defined(OPUS_X64) /* C reference body replaces resident.asm on x64 */
 /* C O P Y  M U L T  P L C */
 /* this routine can copy a block of entries from one plc to another (needs
 separate base registers in 8086 architecture.

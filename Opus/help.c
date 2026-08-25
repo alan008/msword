@@ -108,8 +108,13 @@ extern int          vwWinVersion;
 extern CHAR         szNone[];
 extern struct PREF 	vpref;
 extern long			vcmsecHelp;
+#ifdef OPUS_X64
+extern WPARAM       vwParamHelp;
+extern LPARAM       vlParamHelp;
+#else
 extern WORD         vwParamHelp;
 extern LONG         vlParamHelp;
+#endif
 extern int			wwCur;
 extern int			mwCur;
 extern int			vlm;
@@ -137,12 +142,21 @@ extern struct FB	vfbReplace;
 
 extern int	far pascal initwin_q();
 
+#ifdef OPUS_X64
+int ImnuFromHMenu(HMENU, UINT_PTR);
+#endif
+
 /* G L O B A L S */
 
 long	vcmsecHelp = 0L;        /* Time (in msec) to invalidate   */
 /* double-clicking for help mode. */
+#ifdef OPUS_X64
+WPARAM vwParamHelp;             /* Saved native WM_MENUSELECT parameters */
+LPARAM vlParamHelp = 0;
+#else
 WORD vwParamHelp;    			/* Saved for cxt computation */
 LONG vlParamHelp = 0;    		/* Saved for cxt computation */
+#endif
 HWND vhwndCBT = NULL;      		/* CBT application window */
 BOOL vfHelp = fFalse;			/* whether we're in Help mode */
 int	vcxtHelp = cxtNil;          /* current context */
@@ -581,17 +595,30 @@ HWND hwnd;
 	one of the drop-downs).  It is cxtDocMenuSelect if we have hilighted
 	something in the Doc system menu.
 */
+#ifdef OPUS_X64
+int CxtMenuSelect(WPARAM wParam, LPARAM lParam, int cxt)
+#else
 int	CxtMenuSelect(wParam, lParam, cxt)
 WORD wParam;
 LONG lParam;
 int	cxt;
+#endif
 {
+#ifdef OPUS_X64
+	int mf = HIWORD(wParam);
+	WORD item = LOWORD(wParam);
+#else
 	int	mf = LOWORD(lParam);
+#endif
 
 	Assert(cxt == cxtAppMenuSelect || cxt == cxtDocMenuSelect);
 
 	/* this case should have been taken care of in SaveMenuHelpContext */
+#ifdef OPUS_X64
+	Assert(lParam != 0);
+#else
 	Assert (HIWORD(lParam) != 0 && wParam != 0);
+#endif
 
 	/* Application or Document system menu */
 	if (mf & MF_SYSMENU)
@@ -605,8 +632,13 @@ int	cxt;
 				the SC_ code of the menu item */			
 			{
 			return ((cxt == cxtAppMenuSelect) ? 
+#ifdef OPUS_X64
+					CxtAppSysMenu(item) :
+					CxtDocSysMenu(item));
+#else
 					CxtAppSysMenu(wParam) : 
 					CxtDocSysMenu(wParam));
+#endif
 			}
 		}
 
@@ -614,7 +646,13 @@ int	cxt;
 	/* HIWORD is the main menu handle; wParam is the submenu handle */
 	if (mf & MF_POPUP)
 		{
+#ifdef OPUS_X64
+		HMENU hMenu = (HMENU) lParam;
+		HMENU hPopup = GetSubMenu(hMenu, item);
+		int imnu = ImnuFromHMenu(hMenu, (UINT_PTR) hPopup);
+#else
 		int	imnu = ImnuFromHMenu(HIWORD(lParam), wParam);
+#endif
 #ifdef DEBUG
 #define imnuHelp 11  /* stolen from menuhelp.c */
 		/* give the right context for Help menu in debug version (debug
@@ -631,7 +669,11 @@ int	cxt;
 		{
 		/* MF_SYSMENU && !MF_POPUP case handled in CmdHelp */
 		Assert (!(mf & MF_SYSMENU));
+#ifdef OPUS_X64
+		return (CxtFromBcm(item));
+#else
 		return (CxtFromBcm(wParam));
+#endif
 		}
 }
 
@@ -748,8 +790,13 @@ CMD CmdHelp(pcmb)
 CMB *pcmb;
 {
 	int	cxt = vcxtHelp;  /* because EndMenu can blow away vcxtHelp */
+#ifdef OPUS_X64
+	WPARAM wParamSav = vwParamHelp;  /* EndMenu resets these globals */
+	LPARAM lParamSav = vlParamHelp;
+#else
 	WORD wParamSav = vwParamHelp;  /* EndMenu resets these globals */
 	LONG lParamSav = vlParamHelp;
+#endif
 
 	EndMenu();  /* end menu mode if we're in it */
 
@@ -801,7 +848,7 @@ CMB *pcmb;
 		Assert(vhwndApp != NULL);
 
 		/* Set up keymap */
-		if ((hkmpContextHelp = HKmpNew(1, kmfPlain)) == hNil)
+		if ((hkmpContextHelp = HkmpNew(1, kmfPlain)) == hNil)
 			return cmdNoMemory;
 		AddKeyPfn (hkmpContextHelp, kcEscape, CancelContextHelp);
 		}
@@ -913,7 +960,9 @@ CMB *pcmb;
 		extern BOOL f8087;
 		long	l;
 		char	st[cchMaxSz];
+#ifndef OPUS_X64
 		long (FAR PASCAL *lpfn)();
+#endif
 
 		/* values come from version.h */
 		FSetCabSz(pcmb->hcab, szApp, 
@@ -922,8 +971,22 @@ CMB *pcmb;
 				Iag(CABABOUT, hszAboutVersion));
 		FSetCabSz(pcmb->hcab, SzShared(szCopyrightDef), 
 				Iag(CABABOUT, hszAboutCopyright));
-
-
+#ifdef OPUS_X64
+		/* Win16 KERNEL ordinal 169 was GetFreeSpace.  It does not exist on
+		 * Win64; use the native system-memory API for the same About field. */
+			{
+			MEMORYSTATUSEX memoryStatus;
+			ULONGLONG freeKb;
+			memoryStatus.dwLength = sizeof(memoryStatus);
+			if (GlobalMemoryStatusEx(&memoryStatus))
+				{
+				freeKb = memoryStatus.ullAvailPhys >> 10;
+				l = (long) min(freeKb, 0x7fffffffULL);
+				}
+			else
+				l = GlobalCompact(0L) >> 10;
+			}
+#else
 		if (vwWinVersion >= 0x0300 && 
 				(lpfn = GetProcAddress(GetModuleHandle(SzFrame("KERNEL")),
 				MAKEINTRESOURCE(idoGetFreeSpace))) != NULL)
@@ -931,6 +994,7 @@ CMB *pcmb;
 			l = (*lpfn)(0) >> 10;
 		else
 			l = GlobalCompact(0L) >> 10;
+#endif
 
 		BuildStMstRgw(mstAboutKB, &l, st, cchMaxSz, hNil);
 		FSetCabSt(pcmb->hcab, st, Iag(CABABOUT, hszAboutMem));
@@ -951,7 +1015,6 @@ CMB *pcmb;
 			if (!fInitialized)
 				InitMath();
 			}
-
 		FSetCabSz(pcmb->hcab, f8087 ? SzSharedKey("Present", Present) : 
 				szNone, Iag(CABABOUT, hszAboutMath));
 
@@ -966,9 +1029,11 @@ CMB *pcmb;
 	if (pcmb->fDialog || pcmb->fAction)
 		{
 		char	dlt[sizeof(dltAbout)];
+		TMC tmc;
 
 		BltDlt(dltAbout, dlt);
-		if (TmcOurDoDlg(dlt, pcmb) == tmcError)
+		tmc = TmcOurDoDlg(dlt, pcmb);
+		if (tmc == tmcError)
 			{
 			return cmdError;
 			}

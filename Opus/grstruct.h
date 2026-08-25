@@ -62,6 +62,21 @@ typedef struct {
 	unsigned red: 5;
 } CO;   /* one bit is unused */
 
+#ifdef OPUS_X64
+static __inline unsigned OpusCoValue(CO co)
+	{
+	union { CO co; unsigned value; } encoded = { co };
+	return encoded.value & 0x7fffu;
+	}
+
+static __inline CO OpusCoFromValue(unsigned value)
+	{
+	union { CO co; unsigned value; } encoded;
+	encoded.value = value & 0x7fffu;
+	return encoded.co;
+	}
+#endif
+
 
 /* ---------------------- Bitmap Stretch Modes -------------------- */
 

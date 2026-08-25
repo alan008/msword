@@ -93,8 +93,13 @@ extern struct ITR	vitr;
 extern struct STTB **vhsttbCvt;
 
 
+#ifdef OPUS_X64
+csconst CHAR	szCvtNum[]	= "CONVNUM";
+csconst CHAR	szCvt[]		= "CONV";
+#else
 csconst CHAR	szCvtNum[]	= SzShared("CONVNUM");
 csconst CHAR	szCvt[]		= SzShared("CONV");
+#endif
 
 #define cbCvtNum	sizeof(szCvtNum)
 #define cbCvt		sizeof(szCvt)
@@ -804,7 +809,11 @@ HANDLE ghszVersion;
 }
 
 
+#ifdef OPUS_X64
+csconst CHAR stCsConv[] = { 6, 'C', 'O', 'N', 'V', '-', '*' };
+#else
 csconst CHAR stCsConv[] = St("CONV-*");
+#endif
 
 
 /* F  F I N D  O T H E R  C O N V T R S */

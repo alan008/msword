@@ -11,7 +11,19 @@
 
 #ifdef MPATMST
 
-csconst char mpatmst [][] =
+#ifdef OPUS_X64
+/* Counted-string representation emitted by the historical StringMap pass. */
+static csconst char mpatmst [][6] =
+	{
+	"\004Exec",
+	"\003New",
+	"\004Open",
+	"\005Close",
+	"\004Exit"
+	};
+static csconst char stAuto [] = "\004Auto";
+#else
+static csconst char mpatmst [][] =
 	{
 	StKey("Exec", AutoMcrExec),
 	StKey("New", AutoMcrNew),
@@ -19,8 +31,8 @@ csconst char mpatmst [][] =
 	StKey("Close", AutoMcrClose),
 	StKey("Exit", AutoMcrExit)
 	};
-
-csconst char stAuto [] = StKey("Auto", Auto);
+static csconst char stAuto [] = StKey("Auto", Auto);
+#endif
 
 /* 1 for cch, 5 for "Auto", 5 for "Close" (longest in mpatmst) */
 #define ichMaxAtm (1 + 5 + 5)

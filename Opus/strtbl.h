@@ -30,13 +30,26 @@
 
 #ifdef STRTBL
 
+#ifndef OPUS_STE_DEFINED
+#define OPUS_STE_DEFINED
 struct STE
-	{  /* String Table Entry */
-	int id;
-	CHAR sz [];
-	};
+    {  /* String Table Entry */
+    int id;
+#ifdef OPUS_X64
+    /* CS stored variable-length code-segment strings here. A fixed native
+       slot preserves indexed table access without compiler-specific layout. */
+    CHAR sz [cchMaxSz];
+#else
+    CHAR sz [];
+#endif
+    };
+#endif
 
+#ifdef OPUS_X64
+static csconst struct STE rgste [] =
+#else
 csconst struct STE rgste [] =
+#endif
 	{  /* id,	    sz		    */
 
 /* S Z G  F L T  S I N G L E */
@@ -272,7 +285,11 @@ csconst struct STE rgste [] =
 
 
 /*  this contains the starting iste for each szg */
+#ifdef OPUS_X64
+static csconst int mpszgiste [] =
+#else
 csconst int mpszgiste [] =
+#endif
 	{
 	isteSzgFltSingle,
 	isteSzgFltNormal,

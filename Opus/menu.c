@@ -377,10 +377,29 @@ BOOL FSetMinMenu()
 struct CBM
 	{
 	BCM bcm;
+#ifdef OPUS_X64
+	/* MKCMD emits counted strings inline.  Give each generated record a
+	 * fixed-width flat-memory representation instead of the 16-bit
+	 * compiler's zero-length trailing array extension. */
+	struct
+		{
+		CHAR cch;
+		CHAR text[cchMaxSzMenu];
+		} st;
+#else
 	CHAR st[];
+#endif
 };
 
+#ifdef OPUS_X64
+#undef St
+#define St(s) { (CHAR)(sizeof(s) - 1), s }
+#endif
 #include "opusmenu.h" /* defines rgcbm and rgicbm */
+#ifdef OPUS_X64
+#undef St
+#define St(s) StringMap(s, 1, 1)
+#endif
 
 /* %%Function:LpstToSz %%Owner:krishnam */
 LpstToSz(lpst, sz)
@@ -410,7 +429,7 @@ int i;
 		{
 		bcm = rgcbm[icbm].bcm;
 
-		LpstToSz(rgcbm[icbm++].st, rgch);
+		LpstToSz((CHAR FAR *)&rgcbm[icbm++].st, rgch);
 
 		if (bcm == bcmPopupMenu)
 			{

@@ -166,7 +166,11 @@
 #define ccrFebMax   5
 
 typedef struct _rw {
+#ifdef OPUS_X64
+			CHAR     szName[1];
+#else
 			CHAR     szName[];
+#endif
 			int      ti;
 			CHAR     fi;
 			}   RW;

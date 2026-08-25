@@ -100,8 +100,10 @@ extern char *PchSzRtfMove();
 #endif /* NOASM */
 void AppendRgchToHandleRtf();
 void AppendRgchToFnRtf();
+struct FLDS FldsStackFlt();
+struct FLDS FldsPopFlt();
 
-csconst char rgchRTF[] = {
+static csconst char rgchRTF[] = {
 	'{', '\\','r','t','f'};
 
 
@@ -201,7 +203,7 @@ int roo;
 	bkmkRtf.fHaveBkmks = fFalse;
 	bkmkRtf.fHaveBkmkInRun = fFalse;
 
-	fldsCur = 0;
+	SetBytes(&fldsCur, 0, sizeof(fldsCur));
 	fldsCur.flt = fltNil;
 #ifdef MAC
 	rebl.sl = slWord;

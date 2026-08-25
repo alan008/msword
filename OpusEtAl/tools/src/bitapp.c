@@ -39,7 +39,7 @@ char *rgszArg[];
 		CreateFigureHeaderFile(wFigure);
 		break;
 
-otherwise:
+	default:
 		Usage(BADFIGURE);
 		}
 

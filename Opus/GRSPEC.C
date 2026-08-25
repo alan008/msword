@@ -319,7 +319,7 @@ struct CHP *pchp;
 	(*hpc)->ft = ftTIFF;
 	(*hpc)->fn = fn;
 
-	GetInfoTiff(hpc, rgco); /* may abort out to setjmp location */
+	GetInfoTIFF(hpc, rgco); /* may abort out to setjmp location */
 
 	PcaPoint(&caPic, doc, cp);
 	/* allocate space for bitmap structure floowed by stFile */
@@ -1039,11 +1039,19 @@ int     rgco[];
 	Assert(icoMac > 0);
 
 	/* check first for white (a very common color)			*/
+	#ifdef OPUS_X64
+	if (rgco[icoMaxM1] == (int) OpusCoValue(co)) return icoMaxM1;
+	#else
 	if (rgco[icoMaxM1] == (int) co) return icoMaxM1;
+	#endif
 	/* for all colors in pallette, ...                              */
 	for (pco = rgco,icoCur = 0; icoCur < icoMaxM1; ++icoCur,++pco) 
 		{
+		#ifdef OPUS_X64
+		if ((int)(*pco) == (int) OpusCoValue(co)) return (icoCur);
+		#else
 		if ((int)(*pco) == (int) co) return (icoCur);
+		#endif
 		}
 
 	/* initialize nearest color to first color                      */
@@ -1356,7 +1364,11 @@ int cchMax;
 }
 
 
+#ifdef OPUS_X64
+csconst CHAR stExtFlt[] = { 4, '.', 'F', 'L', 'T' };
+#else
 csconst CHAR stExtFlt[] = StKey(".FLT",szDefFltExt);
+#endif
 
 /* F  G R I B  F R O M  P R O F I L E */
 /* read the entry for szKey from profile and fill out pgrib for it.  return

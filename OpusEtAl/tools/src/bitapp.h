@@ -15,7 +15,11 @@
 #define BADEOF		4
 #define BADSWITCH	5
 
+#ifdef OPUS_X64_TOOL
+#define FAR
+#else
 #define FAR	far
+#endif
 #define NEAR
 #define LONG	long
 #define VOID	void
@@ -29,6 +33,10 @@ typedef char NEAR *NPSTR;
 typedef char FAR *LPSTR;
 typedef int  FAR *LPINT;
 
+#ifdef OPUS_X64_TOOL
+#pragma pack(push, 2)
+#endif
+
 typedef struct tagBITMAP {
 	short      bmType;
 	short      bmWidth;
@@ -36,7 +44,11 @@ typedef struct tagBITMAP {
 	short      bmWidthBytes;
 	BYTE       bmPlanes;
 	BYTE       bmBitsPixel;
+#ifdef OPUS_X64_TOOL
+	DWORD      bmBits;       /* serialized Win16 far pointer, always ignored */
+#else
 	LPSTR      bmBits;
+#endif
 } BITMAP;
 
 typedef struct {
@@ -47,3 +59,7 @@ typedef struct {
 	short      WidthBytes;
 	short      clr;
 } RCI;
+
+#ifdef OPUS_X64_TOOL
+#pragma pack(pop)
+#endif

@@ -337,9 +337,15 @@ struct PAP
 /* tab descriptor */
 struct TBD
 		{
+		#ifdef OPUS_X64
+		unsigned char jc : 3;
+		unsigned char tlc : 3;  /* leader dot code */
+		unsigned char wSpare1 : 2;
+		#else
 		int     jc : 3;
 		int     tlc : 3;  /* leader dot code */
 		int     wSpare1 : 2;
+		#endif
 		};
 
 /* constructor for TBD type --WARNING: MACHINE DEPENDENT-- */

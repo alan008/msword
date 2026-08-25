@@ -15,6 +15,9 @@ DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 #include "pic.h"
 #include "print.h"
 #include "debug.h"
+#ifdef WIN
+#define REVMARKING
+#endif
 #include "compare.h"
 #include "screen.h"
 
@@ -28,7 +31,6 @@ DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 #include "printMac.h"
 #else
 #include "field.h"
-#define REVMARKING
 #include "compare.h"
 #include "resource.h"
 #include "rareflag.h"
@@ -629,6 +631,10 @@ LRestartLine:
 /* initialize run table */
 	vifmaMac = 0;
 	vbchrMac = 0;
+	/* OverhangChr ignores its index while the run table is empty.  The
+	 * segmented compiler therefore tolerated the historical uninitialized
+	 * argument; initialize it for checked native AMD64 calls. */
+	bchrPrev = 0;
 	bchrChp = -1;
 	dxtTabMinT = (vfli.dxuInch < 72) || fWin ? 1 : dxtTabMin;
 	fPassChSpec = fFalse;
@@ -799,7 +805,11 @@ LNotFirstLine:
 	if (fInTable && vpapFetch.itbdMac == 1)
 		{
 #ifdef WIN
+#ifdef OPUS_X64
+		jcTab = ((unsigned char)vpapFetch.rgtbd[itbd]) & 7;
+#else
 		jcTab = ((struct TBD *)vpapFetch.rgtbd + itbd)->jc;
+#endif
 #else
 		jcTab = ((vpapFetch.rgtbd[itbd] >> 5) & 7);
 #endif
@@ -1454,7 +1464,11 @@ The tab will go to the next tab stop at position > xt.
 					- dxtTabMinT <= xt ||
 					/* bar tab stop */
 #ifdef WIN
+#ifdef OPUS_X64
+			(((unsigned char)vpapFetch.rgtbd[itbd]) & 7) == jcBar)
+#else
 			((struct TBD *)vpapFetch.rgtbd + itbd)->jc == jcBar)
+#endif
 #else
 				((vpapFetch.rgtbd[itbd] >> 5) & 7) == jcBar)
 #endif
@@ -1486,7 +1500,9 @@ LDefTab:
 				}
 			else
 				{
-#ifdef WIN
+#ifdef OPUS_X64
+				unsigned char tbd;
+#elif defined(WIN)
 				struct TBD tbd;
 #else
 				char tbd;
@@ -1504,7 +1520,10 @@ LDefTab:
 					jc = jcLeft;
 					}
 				tbd = vpapFetch.rgtbd[itbd++];
-#ifdef WIN
+#ifdef OPUS_X64
+				tlc = (tbd >> 3) & 7;
+				jcTab = tbd & 7;
+#elif defined(WIN)
 				tlc = tbd.tlc;
 				jcTab = tbd.jc;
 #else
@@ -2864,7 +2883,7 @@ LEndWord:
 				cpChr = cpT;
 				}
 			ichChr = pchr->ich;
-			*pbchrBreak += chrm;
+			*pbchrBreak += CbFromChrm(chrm);
 			}
 /* now ichLim is in the "break" run */
 		vfli.cpMac = cpChr + ichLim - ichChr;
@@ -2886,7 +2905,7 @@ NoHyph:
 
 #ifdef WIN
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* Given char, ptr to fti, return width of char */
 /* D X P  F R O M  C H */
 /* %%Function:C_DxpFromCh %%Owner:bryanl */
@@ -2896,9 +2915,9 @@ NoHyph:
 		{
 		return pfti->rgdxp [ch] + pfti->dxpExpanded;
 		}
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* D X U  E X P A N D */
 /* returns the character expansion number in dxuInch units */
 /* %%Function:C_DxuExpand %%Owner:bryanl */
@@ -2914,7 +2933,7 @@ NoHyph:
 /* 4 (quarter) * 72 (points per inch) */
 		return NMultDiv(qps, dxuInch, 72 * 4);
 		}
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 #endif /* WIN */
 
@@ -2991,7 +3010,7 @@ else  if (chrm == chrmFormula)
 
 #endif
 if (chrm == chrmEnd) break;
-(char *)pchr += chrm;
+(char *)pchr += CbFromChrm(chrm);
 				}
 			if ((CP) ich >= dcp)
 				{

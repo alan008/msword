@@ -18,30 +18,40 @@ DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 #endif /* MAC */
 
 int     docMac = 1;
-struct **mpdochdod[docMax];
+struct DOD **mpdochdod[docMax];
 int     fnMac = 1;
-struct **mpfnhfcb[fnMax];
+struct FCB **mpfnhfcb[fnMax];
 int     wwMac = 1;
-struct **mpwwhwwd[wwMax];
+struct WWD **mpwwhwwd[wwMax];
 int     mwMac = 1;
-struct **mpmwhmwd[mwMax];
+struct MWD **mpmwhmwd[mwMax];
 #ifdef WIN
 int	dclMac = 1;
-struct	**mpdclhdcld[dclMax];
+struct DCLD **mpdclhdcld[dclMax];
 #endif
 extern  struct MERR     vmerr;
 
 struct CLSE dncls[clsMax] =
 	{ 
+#ifdef OPUS_X64
+	{ (void ***)mpdochdod, &docMac, docMax, cwDOD, (int)offset(MERR, fDocFull) },
+	
+		{ (void ***)mpfnhfcb, &fnMac, fnMax, cwFCB, (int)offset(MERR, fFnFull) },
+	
+		{ (void ***)mpwwhwwd, &wwMac, wwMax, cwWWD, (int)offset(MERR, fWwFull) },
+	
+		{ (void ***)mpmwhmwd, &mwMac, mwMax, cwMWD, (int)offset(MERR, fMwFull) }
+#ifdef WIN
+		,{ (void ***)mpdclhdcld, &dclMac, dclMax, cwDCLD, (int)offset(MERR, fDclFull) }
+#endif
+#else
 	{ &mpdochdod, &docMac, docMax, cwDOD, offset(MERR, fDocFull) },
-	
 		{ &mpfnhfcb, &fnMac, fnMax, cwFCB, offset(MERR, fFnFull) },
-	
 		{ &mpwwhwwd, &wwMac, wwMax, cwWWD, offset(MERR, fWwFull) },
-	
 		{ &mpmwhmwd, &mwMac, mwMax, cwMWD, offset(MERR, fMwFull) }
 #ifdef WIN
 		,{ &mpdclhdcld, &dclMac, dclMax, cwDCLD, offset(MERR, fDclFull) }
+#endif
 #endif
 	};
 
@@ -50,6 +60,8 @@ struct CLSE dncls[clsMax] =
 int vfUrgentAlloc = fTrue;
 
 struct PL **HplInit();
+int IAllocClsH();
+int CFreeCls();
 
 #ifdef WIN
 extern int vfInCommit;
@@ -90,7 +102,11 @@ uns **h;
 int cwFood;
 {
 	struct CLSE *pclse;
+#ifdef OPUS_X64
+	void ***mpfoohfood;
+#else
 	int *mpfoohfood;
+#endif
 	int fooMac;
 	int fExhaustFooMac;
 	int foo;
@@ -134,11 +150,19 @@ int cwFood;
 	/* allocate foo and clear it*/
 	if (h == hNil)
 		{
+#ifdef OPUS_X64
+		h = (uns **)HAllocateCw(cwFood);
+#else
 		h = HAllocateCw(cwFood);
+#endif
 		if (h == 0) return 0;
 		SetWords(*h, 0, cwFood);
 		}
+#ifdef OPUS_X64
+	mpfoohfood[fooLastFree] = (void **)h;
+#else
 	mpfoohfood[fooLastFree] = (int) h;
+#endif
 
 /* if we have used up all of the free slots in the mp table, set the full
 	flag.  To simplify error recovery, an extra slot is reserved for one more
@@ -165,7 +189,11 @@ int CFreeCls(cls, pcfooLastFree)
 int cls;
 int *pcfooLastFree;
 {
+#ifdef OPUS_X64
+	void ***mpfoohfood;
+#else
 	int *mpfoohfood;
+#endif
 	int foo, fooMac;
 	int cfooFree, fooLastFree;
 	struct CLSE *pclse;
@@ -196,7 +224,11 @@ int     cls;
 int     foo;
 {
 	struct CLSE    *pclse;
+#ifdef OPUS_X64
+	void    ***mpfoohfood;
+#else
 	int     *mpfoohfood;
+#endif
 	int     fooT;
 
 	if (foo == 0)
@@ -931,7 +963,11 @@ SEA:    0, 2                    ?
 
 */
 /* %%Function:HplcCreateEdc %%Owner:davidlu */
+#ifdef OPUS_X64
+struct PLC **HplcCreateEdc(hdod, edc)
+#else
 struct PLC *HplcCreateEdc(hdod, edc)
+#endif
 struct DOD **hdod; 
 int edc;
 {
@@ -939,6 +975,7 @@ int edc;
 	int cb;
 	CP cpMac2Doc;
 	int rgw[5];
+	SetBytes(rgw, 0, sizeof(rgw));
 
 	/* CpMac2Doc(doc) */
 	cpMac2Doc = (*hdod)->cpMac;
@@ -994,18 +1031,27 @@ LPgd:
 		}
 
 	/*  don't overwrite an existing plc! */
+#ifdef OPUS_X64
+	Assert(*(struct PLC ***)((CHAR *)(*hdod) + edc * sizeof(int)) == hNil);
+#else
 	Assert(*((int *)(*hdod) + edc) == hNil);
+#endif
 
 	if ((hplc = HplcInit(cb, 2, cpMac2Doc, fTrue /* ext rgFoo */)) == hNil)
 		return hNil;
 
+#ifdef OPUS_X64
+	*(struct PLC ***)((CHAR *)(*hdod) + edc * sizeof(int)) = hplc;
+#else
 	*((int *)(*hdod) + edc) = hplc;
+#endif
 	/* guaranteed by the init call above */
 	AssertDo(FInsertInPlc(hplc, 0, cp0, rgw));
 
 	if (edc == edcSed)
 		{
 		struct SED sed;
+		SetBytes(&sed, 0, sizeof(sed));
 		sed.fUnk = fFalse;
 		sed.fn = fnScratch;
 		sed.fcSepx = fcNil;

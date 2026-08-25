@@ -79,13 +79,21 @@ extern HWND vhwndApp;
 
 extern CP CpFromIpgd();
 
+#ifdef OPUS_X64
+static const char stOn[] = "\004 on ";
+static const char stNextStyle[] = "\013NextStyle:\t";
+static const char stGlsyTemplate[] = "\043Glossaries for Document Template:  ";
+static const char stGlsyGlobal[] = "\021Global Glossaries";
+static const char stDotKeys[] = "\050Key Assignments for Document Template:  ";
+static const char stGlobalKeys[] = "\026Global Key Assignments";
+#else
 csconst char stOn[] = StKey(" on ",On);
-
 csconst char stNextStyle[] = StKey("NextStyle:\t",NextStyle);
 csconst char stGlsyTemplate[] = StKey("Glossaries for Document Template:  ",GlsyTemplate);
 csconst char stGlsyGlobal[] = StKey("Global Glossaries",GlsyGlobal);
 csconst char stDotKeys[] = StKey("Key Assignments for Document Template:  ",DotKeys);
 csconst char stGlobalKeys[] = StKey("Global Key Assignments",GlobalKeys);
+#endif
 
 
 /* *****  Fill Undo with various things  ***** */
@@ -424,11 +432,38 @@ char szBuf[];
 
 struct PRSD        /* Print Summary Descriptor */
 	{
+#ifdef OPUS_X64
+	const char *stStr;
+#else
 	char stStr[];
+#endif
 	int i;    /* If iNix, ignore iag */
 	int iag;    /* If i is iSum, use hcabSum; if i is iStat, use hcabStat. */
 };
 
+#ifdef OPUS_X64
+static const struct PRSD rgprsdDef[] =
+	{
+	{ "\012Filename:\t", iSum, Iag(CABDOCSUM, hszFNameSum) },
+	{ "\013Directory:\t", iSum, Iag(CABDOCSUM, hszDirSum) },
+	{ "\012Template:\t", iStat, Iag(CABDOCSTAT, hszDOT) },
+	{ "\007Title:\t", iSum, Iag(CABDOCSUM, hszTitle) },
+	{ "\010Author:\t", iSum, Iag(CABDOCSUM, hszAuthor) },
+	{ "\011Subject:\t", iSum, Iag(CABDOCSUM, hszSubject) },
+	{ "\012Keywords:\t", iSum, Iag(CABDOCSUM, hszKeyWords) },
+	{ "\012Comments:\t", iSum, Iag(CABDOCSUM, hszComments) },
+	{ "\015Create Date:\t", iStat, Iag(CABDOCSTAT, hszCDate) },
+	{ "\021Revision Number:\t", iStat, Iag(CABDOCSTAT, hszRevNum) },
+	{ "\021Last Saved Date:\t", iStat, Iag(CABDOCSTAT, hszRDate) },
+	{ "\017Last Saved By:\t", iStat, Iag(CABDOCSTAT, hszLRevBy) },
+	{ "\024Total Editing Time:\t", iStat, Iag(CABDOCSTAT, hszEdMin) },
+	{ "\016Last Printed:\t", iStat, Iag(CABDOCSTAT, hszLPDate) },
+	{ "\034As of Last Complete Printing", iNix, 0 },
+	{ "\022\tNumber of Pages:\t", iStat, Iag(CABDOCSTAT, hszCPg) },
+	{ "\022\tNumber of Words:\t", iStat, Iag(CABDOCSTAT, hszCWords) },
+	{ "\027\tNumber of Characters:\t", iStat, Iag(CABDOCSTAT, hszCch) }
+	};
+#else
 csconst struct PRSD rgprsdDef[] =
 	{
 		{ StKey("Filename:\t", Filename),        iSum, Iag(CABDOCSUM, hszFNameSum) },
@@ -467,6 +502,7 @@ csconst struct PRSD rgprsdDef[] =
 	
 	{ StKey("\tNumber of Characters:\t", CCh),iStat, Iag(CABDOCSTAT, hszCch) }
 	};	
+#endif
 
 
 /* Change this number if the size of rgprsdDef changes! */
@@ -862,7 +898,12 @@ CMB * pcmb;
 
 	if (pcmb->fDefaults)
 		{
-		((CABCHGPR *) *pcmb->hcab)->hszLb = ppvZero;
+		((CABCHGPR *) *pcmb->hcab)->hszLb =
+#ifdef OPUS_X64
+			NULL;
+#else
+			ppvZero;
+#endif
 		if (vpri.hszPrinter != NULL && vpri.hszPrPort != NULL)
 			{
 			BuildPrSetupSz(szListEntry, 
@@ -1827,7 +1868,7 @@ struct RC *prc;
 	pdxp = &vfli.rgdxp[0];
 	ich = 0;
 	FreezeHp();
-	for (pchr = &(**vhgrpchr)[0]; ; (char *)pchr += chrm)
+	for (pchr = &(**vhgrpchr)[0]; ; (char *)pchr += CbFromChrm(chrm))
 		{
 		for (ichNext = pchr->ich; cpT < cpPic && ich < ichNext; ich++, cpT++)
 			xp += *pdxp++;

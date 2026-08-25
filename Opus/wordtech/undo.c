@@ -93,7 +93,11 @@ CMB *pcmb;
 
 	if (vuab.uac == uacNil)
 		{
+#ifdef OPUS_X64
+		MessageBeep(MB_OK);
+#else
 		Beep();
+#endif
 		return cmdError;
 		}
 

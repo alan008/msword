@@ -71,7 +71,13 @@ BOOL vfNoInval=0; /* can be > 1 */
 #define vfNoInval fFalse
 #endif /* WIN */
 
+#ifdef OPUS_X64
+struct PLC              **HplcCreateEdc();
+extern void OpusUnicodeOnReplace();
+extern void OpusUnicodeOnReplaceCps();
+#else
 struct PLC              *HplcCreateEdc();
+#endif
 
 
 /* TRANSACTION PROCEDURES: XFoo(fPlan, pxbc, pxs).
@@ -241,7 +247,7 @@ struct XSR
 
 
 
-#ifdef DEBUG /* in editn.asm if WIN */
+#if defined(DEBUG) || defined(OPUS_X64) /* in editn.asm on Win16 */
 /* P X S  I N I T */
 /* initialize xbc for an Xaction and return the first pxs */
 /*  %%Function:PxsInit %%Owner:peterj %%reviewed: 6/28/89  */
@@ -259,10 +265,10 @@ struct XBC *pxbc;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
-#ifdef DEBUG /* in editn.asm if WIN */
+#if defined(DEBUG) || defined(OPUS_X64) /* in editn.asm on Win16 */
 /* P O S T  T N */
 /* add an intention to the intentions list in xbc */
 /*  %%Function:PostTn %%Owner:peterj %%reviewed: 6/28/89 */
@@ -295,7 +301,7 @@ int c;
 	default:
 		Assert(fFalse);
 		}
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 	ptn->tnt = tnt;
 	ptn->h = h;
 	ptn->c = c;
@@ -315,7 +321,7 @@ struct XBC *pxbc;
 }
 
 
-#ifdef DEBUG /* in editn.asm if WIN */
+#if defined(DEBUG) || defined(OPUS_X64) /* in editn.asm on Win16 */
 /* F  D O  T N S */
 /* "execute" the intentions stored in rgtn.  return true if they all succeed */
 /*  %%Function:FDoTns %%Owner:peterj %%reviewed: 6/28/89 */
@@ -379,9 +385,9 @@ LReturn:
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
-#ifdef DEBUG /* in editn.asm if WIN */
+#if defined(DEBUG) || defined(OPUS_X64) /* in editn.asm on Win16 */
 /* C L O S E  T N S */
 /* Close up unneeded space in each hplc or hsttb used by pxbc. */
 /*  %%Function:CloseTns %%Owner:peterj %%reviewed: 6/28/89 */
@@ -400,7 +406,7 @@ struct XBC *pxbc;
 			Assert(fFalse);
 		case tntNil:
 			break;
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 		case tntHplc:
 			CloseUpPlc(ptn->h);
 			break;
@@ -413,7 +419,7 @@ struct XBC *pxbc;
 		case tntDelBkmk:
 				/* if all bookmarks were deleted, nuke structs */
 				{
-				struct DOD *pdod = PdodDoc((int)ptn->h/*doc*/);
+				struct DOD *pdod = PdodDoc((int)(intptr_t)ptn->h/*doc*/);
 				FreezeHp();
 				Assert(!pdod->fShort);
 				if (pdod->hplcbkf != hNil && IMacPlc(pdod->hplcbkf) == 0)
@@ -449,7 +455,7 @@ struct CA *pca;
 }
 
 
-#ifdef DEBUG /* in editn.asm if WIN */
+#if defined(DEBUG) || defined(OPUS_X64) /* in editn.asm on Win16 */
 /* F  R E P L A C E */
 /* Replace *pca by fc through (fc+dfc-1) in fn.  returns fFalse if not
 successful (in which case document is not changed). */
@@ -459,6 +465,9 @@ struct CA *pca;
 int fn;
 FC fc, dfc;
 {
+	int docUnicode = pca->doc;
+	CP cpFirstUnicode = pca->cpFirst;
+	CP cpLimUnicode = pca->cpLim;
 	struct XBC xbc;
 	struct XSR *pxsr;
 /* this should be the maximum number of calls to XReplace or XReplaceCps that
@@ -485,14 +494,15 @@ should go off) */
 	XReplace(fFalse, &xbc, pxsr);
 	EndCommit();
 	CloseTns(&xbc);
+	OpusUnicodeOnReplace(docUnicode, cpFirstUnicode, cpLimUnicode, dfc);
 
 	return fTrue;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
-#ifdef DEBUG /* in editn.asm if WIN */
+#if defined(DEBUG) || defined(OPUS_X64) /* in editn.asm on Win16 */
 /* X  R E P L A C E */
 /* Perform a bifuricated replacement.  arguments are in pxsr */
 /*  %%Function:XReplace %%Owner:peterj %%reviewed: 6/28/89 */
@@ -537,10 +547,10 @@ struct XSR *pxsr;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
-#ifdef DEBUG /* in editn.asm if WIN */
+#if defined(DEBUG) || defined(OPUS_X64) /* in editn.asm on Win16 */
 /* F  R E P L 1 */
 /* delete pca and insert the specified piece (does not do checking,
 adjustment or invalidation).  returns fFalse on failure (in which case
@@ -579,10 +589,10 @@ should go off) */
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
-#ifdef DEBUG /* in editn.asm if WIN */
+#if defined(DEBUG) || defined(OPUS_X64) /* in editn.asm on Win16 */
 /* I P C D  S P L I T */
 /* Ensure cp is the beginning of a piece. Return index of that piece. */
 /*  %%Function:IpcdSplit %%Owner:peterj %%reviewed: 6/28/89  */
@@ -622,10 +632,10 @@ CP cp;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
-#ifdef DEBUG /* in editn.asm if WIN */
+#if defined(DEBUG) || defined(OPUS_X64) /* in editn.asm on Win16 */
 /* X  R E P L 1 */
 /* perform Bifuricated replacement.  arguments are in pxsr */
 /*  %%Function:XRepl1 %%Owner:peterj %%reviewed: 6/28/89  */
@@ -731,9 +741,9 @@ LPostAbort:
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* X  D E L E T E  S T R U C T */
 /* Delete structures from the deletion range */
 /* %%Function:XDeleteStruct %%owner:peterj %%reviewed: 6/28/89 */
@@ -760,7 +770,7 @@ structures */
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
 /* F  R E P L A C E  C P S  R M */
@@ -808,7 +818,7 @@ struct CA *pcaDel, *pcaIns;
 }
 
 
-#ifdef DEBUG /* in editn.asm if WIN */
+#if defined(DEBUG) || defined(OPUS_X64) /* in editn.asm on Win16 */
 /* F  R E P L A C E  C P S */
 /* General replace routine */
 /* Replace characters from pcaDel with characters from pcaIns.  returns fFalse
@@ -817,6 +827,12 @@ on failure (in which case document is unchanged) */
 HANDNATIVE BOOL C_FReplaceCps(pcaDel, pcaIns)
 struct CA *pcaDel, *pcaIns;
 {
+	int docDelUnicode = pcaDel->doc;
+	int docInsUnicode = pcaIns->doc;
+	CP cpDelFirstUnicode = pcaDel->cpFirst;
+	CP cpDelLimUnicode = pcaDel->cpLim;
+	CP cpInsFirstUnicode = pcaIns->cpFirst;
+	CP cpInsLimUnicode = pcaIns->cpLim;
 	struct XBC xbc;
 	struct XSR *pxsr;
 /* this should be the maximum number of calls to XReplace or XReplaceCps that
@@ -844,15 +860,18 @@ should go off).  Win is greater than Mac because of annotations. */
 	XReplaceCps(fFalse, &xbc, pxsr);
 	EndCommit();
 	CloseTns(&xbc);
+	OpusUnicodeOnReplaceCps(docDelUnicode, cpDelFirstUnicode,
+		cpDelLimUnicode, docInsUnicode, cpInsFirstUnicode,
+		cpInsLimUnicode);
 
 	return fTrue;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
-#ifdef DEBUG /* in editn.asm if WIN */
+#if defined(DEBUG) || defined(OPUS_X64) /* in editn.asm on Win16 */
 /* X  R E P L A C E  C P S */
 /* perform bifuricated replacement.  arguments are in pxsr */
 /*  %%Function:XReplaceCps %%Owner:peterj %%reviewed: 6/28/89 */
@@ -1134,7 +1153,7 @@ one hplcsed to the other */
 #endif /* DEBUG */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* X  D E L  F N D  S E D  P G D  P A D */
 /* Delete all footnote/annotation text corresponding to refs in pcaDel
 Also delete SED's for section marks and invalidate PGD's in the page table.
@@ -1197,7 +1216,7 @@ rest of the !fShort processing? */
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 /* X  A D D  T O  H P L C  E D I T */
 /* inserts at Dest the section (paragraph, etc..) bounds found in the Src */
@@ -1224,8 +1243,14 @@ int edc;
 		} foo;
 
 /* source and destination tables */
+#ifdef OPUS_X64
+	hplcDest = *(struct PLC ***)((CHAR *)(*hdodDest) + edc * sizeof(int));
+	hplcSrc = *(struct PLC ***)((CHAR *)PdodDoc(pcaSrc->doc) +
+			edc * sizeof(int));
+#else
 	hplcDest = *((int *)(*hdodDest) + edc);
 	hplcSrc = *((int *)PdodDoc(pcaSrc->doc) + edc);
+#endif
 
 	cpDest = CpMin(cpDest, CpMacDoc(pcaDest->doc));
 

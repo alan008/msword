@@ -374,7 +374,7 @@ int     cch;
 }
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* W  C O M P  R G C H	I N D E X */
 /*  Routine to compare RGCH1 and  RGCH2
 	Return:
@@ -417,7 +417,7 @@ int     cch1, cch2;
 
 	return (WCompSzSrt(sz1, sz2, fFalse /* not case sensitive */));
 }
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
 

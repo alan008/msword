@@ -620,28 +620,61 @@ csconst int rgwBcmXlate [] = {
 };
 
 
-csconst CHAR rgstUndo [] [] =
-{
-	StSharedKey("Typing",UndoTypingDef),
-			StSharedKey("Formatting",UndoFormattingDef),
-			StSharedKey("Delete",UndoDeleteDef),
-			StSharedKey("Change Bookmark",UndoChangeBkmkDef),
-			StSharedKey("Insertion",UndoInsertionDef),
-			StSharedKey("Move",UndoMoveDef),
-			StSharedKey("Revision",UndoRevMarkDef),
+#ifdef OPUS_X64
+typedef struct
+	{
+	CHAR cch;
+	CHAR text[16];
+	} X64UNDO_ST;
 
-			StSharedKey("Edit",UndoEditDef),
-			StSharedKey("CopyToFrom",UndoCopyTFDef),
-			StSharedKey("Expand Glossary",UndoExpGlsDef),
-			StSharedKey("Define Glossary",UndoDefineGlsDef),
-			StSharedKey("Page Break",UndoPgBreakDef),
-			StSharedKey("Replace",UndoReplaceDef),
-			StSharedKey("Edit Table",UndoEditTableDef),
-			StSharedKey("Promote/Demote",UndoProDemoteDef),
-			StSharedKey("Format Table",UndoFormatTableDef),
-			StSharedKey("Insert Table",UndoInsertTableDef),
-			StSharedKey("Split Table",UndoSplitTableDef)
-};
+#define X64_UNDO_ST(textValue) \
+	{ (CHAR)(sizeof(textValue) - 1), textValue }
+
+csconst X64UNDO_ST rgstUndo [] =
+	{
+	X64_UNDO_ST("Typing"),
+	X64_UNDO_ST("Formatting"),
+	X64_UNDO_ST("Delete"),
+	X64_UNDO_ST("Change Bookmark"),
+	X64_UNDO_ST("Insertion"),
+	X64_UNDO_ST("Move"),
+	X64_UNDO_ST("Revision"),
+	X64_UNDO_ST("Edit"),
+	X64_UNDO_ST("CopyToFrom"),
+	X64_UNDO_ST("Expand Glossary"),
+	X64_UNDO_ST("Define Glossary"),
+	X64_UNDO_ST("Page Break"),
+	X64_UNDO_ST("Replace"),
+	X64_UNDO_ST("Edit Table"),
+	X64_UNDO_ST("Promote/Demote"),
+	X64_UNDO_ST("Format Table"),
+	X64_UNDO_ST("Insert Table"),
+	X64_UNDO_ST("Split Table")
+	};
+#undef X64_UNDO_ST
+#else
+csconst CHAR rgstUndo [] [] =
+	{
+	StSharedKey("Typing",UndoTypingDef),
+	StSharedKey("Formatting",UndoFormattingDef),
+	StSharedKey("Delete",UndoDeleteDef),
+	StSharedKey("Change Bookmark",UndoChangeBkmkDef),
+	StSharedKey("Insertion",UndoInsertionDef),
+	StSharedKey("Move",UndoMoveDef),
+	StSharedKey("Revision",UndoRevMarkDef),
+	StSharedKey("Edit",UndoEditDef),
+	StSharedKey("CopyToFrom",UndoCopyTFDef),
+	StSharedKey("Expand Glossary",UndoExpGlsDef),
+	StSharedKey("Define Glossary",UndoDefineGlsDef),
+	StSharedKey("Page Break",UndoPgBreakDef),
+	StSharedKey("Replace",UndoReplaceDef),
+	StSharedKey("Edit Table",UndoEditTableDef),
+	StSharedKey("Promote/Demote",UndoProDemoteDef),
+	StSharedKey("Format Table",UndoFormatTableDef),
+	StSharedKey("Insert Table",UndoInsertTableDef),
+	StSharedKey("Split Table",UndoSplitTableDef)
+	};
+#endif
 
 
 
@@ -864,48 +897,98 @@ int grf;
 typedef struct
 {
 	int kc;
+#ifdef OPUS_X64
+	struct
+		{
+		CHAR cch;
+		CHAR text[11];
+		} st;
+#else
 	CHAR st [];
+#endif
 } KCD;
 
 /* the constant ikcdMax denotes the no of elements in the array vrgkcd.
 	ikcdMax has to be changed on changing vrgkcd. */
 
+#ifdef OPUS_X64
+#define X64_KCD(keyValue, textValue) \
+	{ keyValue, { (CHAR)(sizeof(textValue) - 1), textValue } }
 csconst KCD vrgkcd [] =
-{
-			VK_CANCEL,		 StSharedKey("ScLk",ScLk),
-			kcBackSpace,    StSharedKey("BkSp",BkSp),
-			kcTab,          StSharedKey("Tab",Tab),
-			kcReturn,       StSharedKey("Enter",Enter),
-			kcEscape,       StSharedKey("Esc",Esc),
-			kcInsert,       StSharedKey("Ins",Ins),
-			kcDelete,       StSharedKey("Del",Del),
-			kcSpace,        StSharedKey("Space",Space),
-			kcHelp,         StSharedKey("Help",Help),
-			VK_NUMPAD0,		StSharedKey("NumPad 0",Numpad0),
-			VK_NUMPAD1,		StSharedKey("NumPad 1",Numpad1),
-			VK_NUMPAD2,		StSharedKey("NumPad 2",Numpad2),
-			VK_NUMPAD3,		StSharedKey("NumPad 3",Numpad3),
-			VK_NUMPAD4,		StSharedKey("NumPad 4",Numpad4),
-			VK_NUMPAD5,		StSharedKey("NumPad 5",Numpad5),
-			VK_NUMPAD6,		StSharedKey("NumPad 6",Numpad6),
-			VK_NUMPAD7,		StSharedKey("NumPad 7",Numpad7),
-			VK_NUMPAD8,		StSharedKey("NumPad 8",Numpad8),
-			VK_NUMPAD9,		StSharedKey("NumPad 9",Numpad9),
-			kcClear,    	StSharedKey("NumPad 5",Numpad5NoNL),
-			kcNPPlus,		StSharedKey("NumPad +",NumpadPlus),
-			kcNPMinus,		StSharedKey("NumPad -",NumpadMinus),
-			kcNPMult,		StSharedKey("NumPad *",NumpadMult),
-			kcNPDiv,			StSharedKey("NumPad /",NumpadDiv),
-			VK_DECIMAL,		StSharedKey("NumPad .",NumpadDecimal),
-			kcUp,				StSharedKey("Up",CommandUp),
-			kcDown,			StSharedKey("Down",CommandDown),
-			kcLeft,			StSharedKey("Left",CommandLeft),
-			kcRight,			StSharedKey("Right",CommandRight),
-			kcBeginLine,	StSharedKey("Home",Home),
-			kcEndLine,		StSharedKey("End",End),
-			kcPageUp,		StSharedKey("PgUp",PgUp),
-			kcPageDown,		StSharedKey("PgDn",PgDn),
-};
+	{
+	X64_KCD(VK_CANCEL, "ScLk"),
+	X64_KCD(kcBackSpace, "BkSp"),
+	X64_KCD(kcTab, "Tab"),
+	X64_KCD(kcReturn, "Enter"),
+	X64_KCD(kcEscape, "Esc"),
+	X64_KCD(kcInsert, "Ins"),
+	X64_KCD(kcDelete, "Del"),
+	X64_KCD(kcSpace, "Space"),
+	X64_KCD(kcHelp, "Help"),
+	X64_KCD(VK_NUMPAD0, "NumPad 0"),
+	X64_KCD(VK_NUMPAD1, "NumPad 1"),
+	X64_KCD(VK_NUMPAD2, "NumPad 2"),
+	X64_KCD(VK_NUMPAD3, "NumPad 3"),
+	X64_KCD(VK_NUMPAD4, "NumPad 4"),
+	X64_KCD(VK_NUMPAD5, "NumPad 5"),
+	X64_KCD(VK_NUMPAD6, "NumPad 6"),
+	X64_KCD(VK_NUMPAD7, "NumPad 7"),
+	X64_KCD(VK_NUMPAD8, "NumPad 8"),
+	X64_KCD(VK_NUMPAD9, "NumPad 9"),
+	X64_KCD(kcClear, "NumPad 5"),
+	X64_KCD(kcNPPlus, "NumPad +"),
+	X64_KCD(kcNPMinus, "NumPad -"),
+	X64_KCD(kcNPMult, "NumPad *"),
+	X64_KCD(kcNPDiv, "NumPad /"),
+	X64_KCD(VK_DECIMAL, "NumPad ."),
+	X64_KCD(kcUp, "Up"),
+	X64_KCD(kcDown, "Down"),
+	X64_KCD(kcLeft, "Left"),
+	X64_KCD(kcRight, "Right"),
+	X64_KCD(kcBeginLine, "Home"),
+	X64_KCD(kcEndLine, "End"),
+	X64_KCD(kcPageUp, "PgUp"),
+	X64_KCD(kcPageDown, "PgDn")
+	};
+#undef X64_KCD
+#else
+csconst KCD vrgkcd [] =
+	{
+	VK_CANCEL, StSharedKey("ScLk",ScLk),
+	kcBackSpace, StSharedKey("BkSp",BkSp),
+	kcTab, StSharedKey("Tab",Tab),
+	kcReturn, StSharedKey("Enter",Enter),
+	kcEscape, StSharedKey("Esc",Esc),
+	kcInsert, StSharedKey("Ins",Ins),
+	kcDelete, StSharedKey("Del",Del),
+	kcSpace, StSharedKey("Space",Space),
+	kcHelp, StSharedKey("Help",Help),
+	VK_NUMPAD0, StSharedKey("NumPad 0",Numpad0),
+	VK_NUMPAD1, StSharedKey("NumPad 1",Numpad1),
+	VK_NUMPAD2, StSharedKey("NumPad 2",Numpad2),
+	VK_NUMPAD3, StSharedKey("NumPad 3",Numpad3),
+	VK_NUMPAD4, StSharedKey("NumPad 4",Numpad4),
+	VK_NUMPAD5, StSharedKey("NumPad 5",Numpad5),
+	VK_NUMPAD6, StSharedKey("NumPad 6",Numpad6),
+	VK_NUMPAD7, StSharedKey("NumPad 7",Numpad7),
+	VK_NUMPAD8, StSharedKey("NumPad 8",Numpad8),
+	VK_NUMPAD9, StSharedKey("NumPad 9",Numpad9),
+	kcClear, StSharedKey("NumPad 5",Numpad5NoNL),
+	kcNPPlus, StSharedKey("NumPad +",NumpadPlus),
+	kcNPMinus, StSharedKey("NumPad -",NumpadMinus),
+	kcNPMult, StSharedKey("NumPad *",NumpadMult),
+	kcNPDiv, StSharedKey("NumPad /",NumpadDiv),
+	VK_DECIMAL, StSharedKey("NumPad .",NumpadDecimal),
+	kcUp, StSharedKey("Up",CommandUp),
+	kcDown, StSharedKey("Down",CommandDown),
+	kcLeft, StSharedKey("Left",CommandLeft),
+	kcRight, StSharedKey("Right",CommandRight),
+	kcBeginLine, StSharedKey("Home",Home),
+	kcEndLine, StSharedKey("End",End),
+	kcPageUp, StSharedKey("PgUp",PgUp),
+	kcPageDown, StSharedKey("PgDn",PgDn)
+	};
+#endif
 
 
 #define ikcdMax 33
@@ -1017,7 +1100,7 @@ CHAR * sz;
 			{
 			CHAR FAR * lpst;
 
-			lpst = vrgkcd[ikcd].st;
+			lpst = (CHAR FAR *)&vrgkcd[ikcd].st;
 			bltbx(lpst + 1, (CHAR FAR *) pch, cch = *lpst);
 			pch += cch;
 			goto LTermSz;

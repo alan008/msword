@@ -1,6 +1,10 @@
 /* exp.c: top level routines for the EXP subsystem.
 */
+#ifdef OPUS_X64
+#include "opus_x64_compat.h"
+#else
 #include <qwindows.h>
+#endif
 #include <qsetjmp.h>
 #include <uops.h>
 #include <el.h>
@@ -1103,32 +1107,32 @@ ELT elt;
 #endif
 
 	case eltEq:
-		mtc = Cmp2Num(&numLeft, &numRight);
+		mtc.l = Cmp2Num(&numLeft, &numRight);
 		hpevLeft->w = (mtc.w2 == 0) ? -1 : 0;
 		break;
 
 	case eltNe:
-		mtc = Cmp2Num(&numLeft, &numRight);
+		mtc.l = Cmp2Num(&numLeft, &numRight);
 		hpevLeft->w = (mtc.w2 != 0) ? -1 : 0;
 		break;
 
 	case eltLt:
-		mtc = Cmp2Num(&numLeft, &numRight);
+		mtc.l = Cmp2Num(&numLeft, &numRight);
 		hpevLeft->w = (mtc.w2 < 0) ? -1 : 0;
 		break;
 
 	case eltLe:
-		mtc = Cmp2Num(&numLeft, &numRight);
+		mtc.l = Cmp2Num(&numLeft, &numRight);
 		hpevLeft->w = (mtc.w2 <= 0) ? -1 : 0;
 		break;
 
 	case eltGt:
-		mtc = Cmp2Num(&numLeft, &numRight);
+		mtc.l = Cmp2Num(&numLeft, &numRight);
 		hpevLeft->w = (mtc.w2 > 0) ? -1 : 0;
 		break;
 
 	case eltGe:
-		mtc = Cmp2Num(&numLeft, &numRight);
+		mtc.l = Cmp2Num(&numLeft, &numRight);
 		hpevLeft->w = (mtc.w2 >= 0) ? -1 : 0;
 		break;
 

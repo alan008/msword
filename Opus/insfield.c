@@ -68,6 +68,17 @@ DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 #include "ifld.h"
 #include "insfield.h"
 
+#ifdef OPUS_X64
+/* StringMap was a Microsoft C resource-string compiler extension.  Mark its
+ * counted strings and derive their byte count at use sites on native C. */
+#undef StShared
+#define StShared(s) "\377" s
+#define CchStz(stz) ((unsigned char)(stz)[0] == 0xff ? \
+		(int) strlen(&(stz)[1]) : (unsigned char)(stz)[0])
+#else
+#define CchStz(stz) ((unsigned char)(stz)[0])
+#endif
+
 
 #include "idd.h"
 #include "sdmdefs.h"
@@ -366,7 +377,7 @@ WORD wParam;
 			{
 			bltbx((CHAR FAR *) &((rgfd[isz].stzName)[1]),
 					(CHAR FAR *) sz,
-					(int) ((rgfd[isz].stzName)[0]));
+					CchStz(rgfd[isz].stzName));
 
 			return fTrue;
 			}
@@ -396,7 +407,7 @@ int	tmcFldHelp;
 	/* Syntax Text */
 	bltbx((CHAR FAR *) (&(rgfd[ifd].stzSyntax)[1]),
 			(CHAR FAR *) sz,
-			(int) ((rgfd[ifd].stzSyntax)[0]));
+			CchStz(rgfd[ifd].stzSyntax));
 	SetTmcText(tmcFldSyntax, sz);
 
 	pchPen = PchKeywordFromSyntax(sz);
@@ -414,7 +425,7 @@ int	tmcFldHelp;
 	/* Set help text. */
 	bltbx((CHAR FAR *) (&(rgfd[ifd].stzHelp)[1]),
 			(CHAR FAR *) sz,
-			(int) ((rgfd[ifd].stzHelp)[0]));
+			CchStz(rgfd[ifd].stzHelp));
 	SetTmcText(tmcFldHelp, sz);
 }
 
@@ -464,7 +475,7 @@ CHAR sz[];
 				{
 				bltbx((CHAR FAR *) &(rgaepicDate[iae - 1].stzPic[1]),
 						(CHAR FAR *) sz,
-						(int) (rgaepicDate[iae - 1].stzPic[0]));
+						CchStz(rgaepicDate[iae - 1].stzPic));
 				}
 			else
 				{
@@ -519,7 +530,7 @@ CHAR sz[];
 			{
 			bltbx((CHAR FAR *) &(rgaepicTime[iae].stzPic[1]),
 					(CHAR FAR *) szT1,
-					(int) (rgaepicTime[iae].stzPic[0]));
+					CchStz(rgaepicTime[iae].stzPic));
 			LocalSzPicDTTmplt(szT1, sz);
 			return (fTrue);
 			}
@@ -583,7 +594,7 @@ CHAR sz[];
 			{
 			bltbx((CHAR FAR *) &(rgfd[ifd].stzName[1]),
 					(CHAR FAR *) sz,
-					(int) (rgfd[ifd].stzName[0]));
+					CchStz(rgfd[ifd].stzName));
 			return (fTrue);
 			}
 		return (fFalse);
@@ -642,7 +653,7 @@ CHAR sz[];
 			{
 			bltbx((CHAR FAR *) &(rgaepicNum[iae].stzPic[1]),
 					(CHAR FAR *) szT1,
-					(int) (rgaepicNum[iae].stzPic[0]));
+					CchStz(rgaepicNum[iae].stzPic));
 			LocalSzPicNumTmplt(szT1, sz);
 			return (fTrue);
 			}
@@ -674,7 +685,7 @@ CHAR sz[];
 			{
 			bltbx((CHAR FAR *) &(rgaelpPNum[iae].stzInstName[1]),
 					(CHAR FAR *) sz,
-					(int) (rgaelpPNum[iae].stzInstName[0]));
+					CchStz(rgaelpPNum[iae].stzInstName));
 			return fTrue;
 			}
 		return fFalse;
@@ -691,7 +702,7 @@ CHAR sz[];
 		pch = szT + stzApFldSwFormat[0] - 1;
 		bltbx((CHAR FAR *) &(rgaelpPNum[iae].stzInstActual[1]),
 				(CHAR FAR *) pch,
-				(int) (rgaelpPNum[iae].stzInstActual[0]));
+				CchStz(rgaelpPNum[iae].stzInstActual));
 
 		AppendSzWordSz(sz, szT, ichMax);
 		return (fTrue);
@@ -841,7 +852,7 @@ CHAR sz[];
 			{
 			bltbx((CHAR FAR *) &(rgaelpTOC[iae].stzInstName[1]),
 					(CHAR FAR *) sz,
-					(int) (rgaelpTOC[iae].stzInstName[0]));
+					CchStz(rgaelpTOC[iae].stzInstName));
 			return fTrue;
 			}
 		return fFalse;
@@ -854,7 +865,7 @@ CHAR sz[];
 
 		bltbx((CHAR FAR *) &(rgaelpTOC[iae].stzInstActual[1]),
 				(CHAR FAR *) szT,
-				(int) (rgaelpTOC[iae].stzInstActual[0]));
+				CchStz(rgaelpTOC[iae].stzInstActual));
 		AppendSzWordSz(sz, szT, ichMax);
 		return (fTrue);
 		}
@@ -882,7 +893,7 @@ CHAR sz[];
 			{
 			bltbx((CHAR FAR *) &(rgaelpIndex[iae].stzInstName[1]),
 					(CHAR FAR *) sz,
-					(int) (rgaelpIndex[iae].stzInstName[0]));
+					CchStz(rgaelpIndex[iae].stzInstName));
 			return fTrue;
 			}
 		return fFalse;
@@ -895,7 +906,7 @@ CHAR sz[];
 
 		bltbx((CHAR FAR *) &(rgaelpIndex[iae].stzInstActual[1]),
 				(CHAR FAR *) szT,
-				(int) (rgaelpIndex[iae].stzInstActual[0]));
+				CchStz(rgaelpIndex[iae].stzInstActual));
 		AppendSzWordSz(sz, szT, ichMax);
 		return (fTrue);
 		}
@@ -923,7 +934,7 @@ CHAR sz[];
 			{
 			bltbx((CHAR FAR *) &(rgaelpPrint[iae].stzInstName[1]),
 					(CHAR FAR *) sz,
-					(int) (rgaelpPrint[iae].stzInstName[0]));
+					CchStz(rgaelpPrint[iae].stzInstName));
 			return fTrue;
 			}
 		return fFalse;
@@ -936,7 +947,7 @@ CHAR sz[];
 
 		bltbx((CHAR FAR *) &(rgaelpPrint[iae].stzInstActual[1]),
 				(CHAR FAR *) szT,
-				(int) (rgaelpPrint[iae].stzInstActual[0]));
+				CchStz(rgaelpPrint[iae].stzInstActual));
 		AppendSzWordSz(sz, szT, ichMax);
 		return (fTrue);
 		}
@@ -964,7 +975,7 @@ CHAR sz[];
 			{
 			bltbx((CHAR FAR *) &(rgaelpEq[iae].stzInstName[1]),
 					(CHAR FAR *) sz,
-					(int) (rgaelpEq[iae].stzInstName[0]));
+					CchStz(rgaelpEq[iae].stzInstName));
 			return fTrue;
 			}
 		return fFalse;
@@ -977,7 +988,7 @@ CHAR sz[];
 
 		bltbx((CHAR FAR *) &(rgaelpEq[iae].stzInstActual[1]),
 				(CHAR FAR *) szT,
-				(int) (rgaelpEq[iae].stzInstActual[0]));
+				CchStz(rgaelpEq[iae].stzInstActual));
 		AppendSzWordSz(sz, szT, ichMax);
 		return (fTrue);
 		}

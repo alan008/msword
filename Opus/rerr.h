@@ -105,7 +105,11 @@
 typedef struct _erd
 	{
 	int rerr;
+#ifdef OPUS_X64
+	const CHAR *sz;
+#else
 	CHAR sz [];
+#endif
 	} ERD;
 
 

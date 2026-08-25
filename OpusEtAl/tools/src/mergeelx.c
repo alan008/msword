@@ -5,11 +5,14 @@
 */
 #include <stdio.h>
 #include <malloc.h>
+#include <stdarg.h>
+#include <stdlib.h>
+#include <string.h>
 
 #include "opl.h"
 #include "mergeelx.h"
 
-void Error(char *, unsigned);
+void Error(const char *, ...);
 ATMT AtmtGet();
 void GetStVal(int);
 
@@ -18,7 +21,7 @@ char stVal[80];
 
 int WCmpiStSt(unsigned char *, unsigned char *), AddElkSt(unsigned char *);
 void OpenInput(char *), ProcessFile(char *), ProcessScriptFile(char *);
-void CloseInput(void), Error(char *, unsigned);
+void CloseInput(void);
 void ReadPlistEntry(TDR *, TIR ***, TCR ***);
 void ErrSyntax(void), AssertFailed(void);
 void PrintElkName(unsigned char *, FILE *);
@@ -59,7 +62,7 @@ char * szSyncFile;
 int mpistiszSync [iszElkSyncMax];
 
 
-main(argc, argv)
+int main(argc, argv)
 int argc;
 char *argv[];
 {
@@ -146,7 +149,7 @@ char *argv[];
 	if (fTest)
 		DumpElkTable();
 
-	exit(0);
+	return 0;
 }
 
 
@@ -170,7 +173,7 @@ char *szName;
 	char rgchElxFile[100];
 
 	if (pfileScript == 0)
-		Error("script file \"%s\" not found", (unsigned)szName);
+		Error("script file \"%s\" not found", szName);
 
 	while (1)
 		{
@@ -217,7 +220,7 @@ char * szName;
 			;
 
 		if (*pch == '\0')
-			Error("bad line is sync file: %s", (unsigned) szLine);
+			Error("bad line is sync file: %s", szLine);
 
 		*pch++ = '\0';
 
@@ -797,13 +800,14 @@ unsigned char *st;
 /* Random utilities
 /* ---------------------------------------------------------------------- */
 
-void Error(sz, wArg)
-char *sz;
-unsigned wArg;
+void Error(const char *sz, ...)
 {
-	printf("mergeelx: ");
-	printf(sz, wArg);
-	printf("\n");
+	va_list args;
+	fprintf(stderr, "mergeelx: ");
+	va_start(args, sz);
+	vfprintf(stderr, sz, args);
+	va_end(args);
+	fprintf(stderr, "\n");
 	exit(1);
 }
 
@@ -903,7 +907,7 @@ void OpenInput(szFilename)
 char *szFilename;
 {
 	if ((pfileIn = fopen(szFilename, "rt")) == NULL)
-		Error("can't open file \"%s\"\n", (unsigned)szFilename);
+		Error("can't open file \"%s\"\n", szFilename);
 
 	chNext = '\0';		/* initialize lookahead */
 }
@@ -915,7 +919,7 @@ char *szFilename;
 	FILE *pfile;
 
 	if ((pfile = fopen(szFilename, "wt")) == NULL)
-		Error("can't open file \"%s\" for output", (unsigned)szFilename);
+		Error("can't open file \"%s\" for output", szFilename);
 	return pfile;
 }
 

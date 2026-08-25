@@ -111,7 +111,7 @@ csconst CHAR mpimksprm [] =
 
 
 /*  1/2 width of cursor in RulerEditMode, distance considered "close"  */
-csconst int mputdxaCursorDiv2 [] =
+static csconst int mputdxaCursorDiv2 [] =
 { 
 	czaInch/16, czaPoint*5, 142/*czaCm/8*/, czaPicas/2 };
 
@@ -159,7 +159,7 @@ LONG lParam;
 		SpecialSelModeEnd();
 		SetVdocStsh(selCur.doc);
 		if ((vhmpiststcp = HAllocateCw(cwMpiststcp)) == hNil)
-			TerminateIbDlgMode(HibsFromHwndIb(hwndRuler), fFalse);
+			TerminateIBDlgMode(HibsFromHwndIb(hwndRuler), fFalse);
 		else
 			{
 			GenLbStyleMapping();
@@ -880,7 +880,11 @@ struct PT ptMouse;
 			if (FPointNearMark (*pdxa, xa))
 				{  /* this is it */
 				xaOld = *pdxa;
+				#ifdef OPUS_X64
+				*(unsigned char *)&tbd = (unsigned char)prsd->pap.rgtbd [i];
+				#else
 				tbd = prsd->pap.rgtbd [i];
+				#endif
 				imk = tbd.jc;
 				ms = prsd->fTabGray ? msGray : msNormal;
 				goto LHaveMark;
@@ -1352,7 +1356,12 @@ int dxaClose;
 	int cch;
 
 	/* get the prl */
+	#ifdef OPUS_X64
+	cch = CchPrlChangeOneTab (prl, dxaIns, dxaDel,
+			*(unsigned char *)&tbd, dxaClose);
+	#else
 	cch = CchPrlChangeOneTab (prl, dxaIns, dxaDel, tbd, dxaClose);
+	#endif
 	Assert (cch <= 15);
 
 	/* apply the prl */
@@ -1471,7 +1480,8 @@ int imk, i, xa, xaOld;
 			prl[0] = sprmTDxaCol;
 			prl[1] = i;
 			prl[2] = i+1;
-			bltb(&xaT, &prl[3], sizeof(int));
+			/* sprmTDxaCol stores a two-byte Word-format distance. */
+			bltb(&xaT, &prl[3], sizeof(short));
 			pprl += 5;
 
 			/* invalidate table caches */
@@ -1643,6 +1653,9 @@ WORD iibb;
 WORD wParam;
 LONG lParam;
 {
+#ifdef OPUS_X64
+	extern void OpusX64TraceRibbon();
+#endif
 	switch (ibm)
 		{
 	case ibmDblClk:
@@ -1676,6 +1689,12 @@ LONG lParam;
 			int ftc = ValGetIibbHwndIb(hwnd, IDLKSFONT);
 			int hps = ValGetIibbHwndIb(hwnd, IDLKSPOINT);
 
+#ifdef OPUS_X64
+			OpusX64TraceRibbon("original-term", ibm, iibb, ftc, hps,
+					(long)selCur.cpFirst, (long)selCur.cpLim,
+					selCur.fIns);
+#endif
+
 			Assert (vssc == sscNil);
 			if (ftc >= 0)
 				{
@@ -1690,6 +1709,12 @@ LONG lParam;
 			if (cch > 0)
 				{
 				ApplyGrpprlSelCur(grpprl, cch, fTrue);
+#ifdef OPUS_X64
+				OpusX64TraceRibbon("original-applied", ibm, cch,
+						selCur.chp.ftc, selCur.chp.hps,
+						(long)selCur.cpFirst, (long)selCur.cpLim,
+						selCur.fIns);
+#endif
 				if (!vmerr.fMemFail)
 					FSetAgainGrpprl(grpprl, cch, bcmFormatting);
 

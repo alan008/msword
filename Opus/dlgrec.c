@@ -100,7 +100,11 @@ static HWND hwndRecorder;
 
 CMR ** vhcmr = hNil;
 
+#ifdef OPUS_X64
+csconst char stMacro[sizeof("Macro")] = "\005Macro";
+#else
 csconst char stMacro[] = St("Macro");
+#endif
 
 
 CMD CmdStartRecorder();
@@ -332,7 +336,11 @@ CMB * pcmb;
 }
 
 
+#ifdef OPUS_X64
+static csconst char stEndSub[sizeof("End Sub")] = "\007End Sub";
+#else
 csconst char stEndSub [] = StKey("End Sub", EndSub);
+#endif
 
 
 /* F  S A V E  R E C O R D E R */
@@ -826,7 +834,11 @@ int yp;
 }
 
 
+#ifdef OPUS_X64
+csconst char csstKillSp[sizeof("Kill ")] = "\005Kill ";
+#else
 csconst char csstKillSp [] = StKey("Kill ",CmdKillSp);
+#endif
 
 /* %%Function:RecordDelFile %%Owner:bradch */
 RecordDelFile(stName)
@@ -912,6 +924,23 @@ int ch;
 }
 
 
+#ifdef OPUS_X64
+csconst char csstFmtPara[sizeof("FormatParagraph ")] = "\020FormatParagraph ";
+csconst char csstFmtTbl[sizeof("FormatTable ")] = "\014FormatTable ";
+csconst char csstFmtSec[sizeof("FormatSection ")] = "\016FormatSection ";
+csconst char csstFmtDoc[sizeof("FormatDocument ")] = "\017FormatDocument ";
+csconst char csstFirstIndent[sizeof(".FirstIndent = ")] = "\017.FirstIndent = ";
+csconst char csstLeftIndent[sizeof(".LeftIndent = ")] = "\016.LeftIndent = ";
+csconst char csstRightIndent[sizeof(".RightIndent = ")] = "\017.RightIndent = ";
+csconst char csstIndentRows[sizeof(".IndentRows = ")] = "\016.IndentRows = ";
+csconst char csstSpaceBefore[sizeof(".SpaceBefore = ")] = "\017.SpaceBefore = ";
+csconst char csstColWidth[sizeof(".ColumnWidth = ")] = "\017.ColumnWidth = ";
+csconst char csstLeftMargin[sizeof(".LeftMargin = ")] = "\016.LeftMargin = ";
+csconst char csstRightMargin[sizeof(".RightMargin = ")] = "\017.RightMargin = ";
+csconst char csstTopMargin[sizeof(".TopMargin = ")] = "\015.TopMargin = ";
+csconst char csstBottomMargin[sizeof(".BottomMargin = ")] = "\020.BottomMargin = ";
+csconst char csstColSpacing[sizeof(".ColumnSpacing = ")] = "\021.ColumnSpacing = ";
+#else
 csconst char csstFmtPara [] = StKey("FormatParagraph ", CmdFmtPara);
 csconst char csstFmtTbl [] = StKey("FormatTable ", CmdFmtTbl);
 csconst char csstFmtSec [] = StKey("FormatSection ", CmdFmtSec);
@@ -927,6 +956,7 @@ csconst char csstRightMargin [] = StKey(".RightMargin = ", CmdRightMargin);
 csconst char csstTopMargin [] = StKey(".TopMargin = ", CmdTopMargin);
 csconst char csstBottomMargin [] = StKey(".BottomMargin = ", CmdBottomMargin);
 csconst char csstColSpacing [] = StKey(".ColumnSpacing = ", CmdColumnSpacing);
+#endif
 
 
 /* %%Function:RecordRulerMargins %%Owner:bradch */
@@ -1113,6 +1143,30 @@ int idd;
 }
 
 
+#ifdef OPUS_X64
+csconst char csstBold[sizeof("Bold ")] = "\005Bold ";
+csconst char csstItalic[sizeof("Italic ")] = "\007Italic ";
+csconst char csstSmallCaps[sizeof("SmallCaps ")] = "\012SmallCaps ";
+csconst char csstHidden[sizeof("Hidden ")] = "\007Hidden ";
+csconst char csstUnderline[sizeof("Underline ")] = "\012Underline ";
+csconst char csstWordUnderline[sizeof("WordUnderline ")] = "\016WordUnderline ";
+csconst char csstDblUnderline[sizeof("DoubleUnderline ")] = "\020DoubleUnderline ";
+csconst char csstFont[sizeof("Font ")] = "\005Font ";
+csconst char csstFontSize[sizeof("FontSize ")] = "\011FontSize ";
+csconst char csstSuperscript[sizeof("Superscript ")] = "\014Superscript ";
+csconst char csstSubscript[sizeof("Subscript ")] = "\012Subscript ";
+csconst char csstResetChar[sizeof("ResetChar")] = "\011ResetChar";
+
+csconst char csstLeftPara[sizeof("LeftPara")] = "\010LeftPara";
+csconst char csstRightPara[sizeof("RightPara")] = "\011RightPara";
+csconst char csstJustifyPara[sizeof("JustifyPara")] = "\013JustifyPara";
+csconst char csstCenterPara[sizeof("CenterPara")] = "\012CenterPara";
+
+csconst char csstHdrDist[sizeof("EditHeaderFooter .HeaderDistance=")] =
+		"\041EditHeaderFooter .HeaderDistance=";
+csconst char csstFtrDist[sizeof("EditHeaderFooter .FooterDistance=")] =
+		"\041EditHeaderFooter .FooterDistance=";
+#else
 csconst char csstBold [] = StKey("Bold ", CmdBold);
 csconst char csstItalic [] = StKey("Italic ", CmdItalic);
 csconst char csstSmallCaps [] = StKey("SmallCaps ", CmdSmallCaps);
@@ -1135,6 +1189,7 @@ csconst char csstHdrDist [] = StKey("EditHeaderFooter .HeaderDistance=",
 CmdHdrDist);
 csconst char csstFtrDist [] = StKey("EditHeaderFooter .FooterDistance=",
 CmdFtrDist);
+#endif
 
 
 

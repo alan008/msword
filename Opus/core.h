@@ -302,7 +302,13 @@ HANDLE rghcdModules [ihcdModulesMax];
 !	!!endlists ends the lists
 !
 */
+#ifdef OPUS_X64
+/* ReplaceUtil is the widest historical group: eleven module ids plus the
+ * ihcdEnd sentinel.  Old Microsoft C inferred this omitted inner bound. */
+csconst CHAR mpcmgrgihcd [][12] =
+#else
 csconst CHAR mpcmgrgihcd [][] =
+#endif
 { /* !!grouplists */
 	{ /* !Core1 */
 			ihcdCommand2,

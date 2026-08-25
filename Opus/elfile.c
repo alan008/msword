@@ -595,7 +595,7 @@ BOOL fUpper;	/* If true, translates to Uppercase, otherwise to Lowercase */
 EL SD ElSdUcase(hpsd)
 SD huge * hpsd;
 {
-	return sdChgCaseHpsd(hpsd, fTrue /* i.e., chg to upper */);
+	return SdChgCaseHpsd(hpsd, fTrue /* i.e., chg to upper */);
 }
 
 
@@ -604,7 +604,7 @@ SD huge * hpsd;
 EL SD ElSdLcase(hpsd)
 SD huge * hpsd;
 {
-	return sdChgCaseHpsd(hpsd, fFalse /* i.e., chg to lower */);
+	return SdChgCaseHpsd(hpsd, fFalse /* i.e., chg to lower */);
 }
 
 
@@ -1269,7 +1269,7 @@ char **hstPath;
 		/* NOT REACHED */
 		Assert(fFalse);
 		}
-	UpdateStDosPath();	/* So Opus knows what current directory is */
+	UpdateStDOSPath();	/* So Opus knows what current directory is */
 	UpdateTitles();		/* Updates titles of docs, menus, etc. */
 }
 

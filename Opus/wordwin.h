@@ -87,7 +87,11 @@ string CHAR *StMap();
 #define CopySt( stFrom, stTo )	bltbyte( (stFrom), (stTo), ((CHAR *)(stFrom)) [0] + 1)
 #define FStSame( st1, st2 )	!FNeRgch( (st1), (st2), (st1) [0] + 1 )  /* until we write one */
 #define FEqualSt( st1, st2 )	FStSame( st1, st2 )
+#ifdef OPUS_X64
+#define FNoHeap(h)		((uintptr_t)(h) == (uintptr_t)hNil)
+#else
 #define FNoHeap(h)		((int)(h) == hNil)
+#endif
 
 #define FEqNcSz(sz1,sz2)        (!FNeNcSz(sz1,sz2))
 #define FEqNcSt(st1,st2)        (!FNeNcSt(st1,st2))
@@ -136,6 +140,18 @@ string CHAR *StMap();
 	/* see "huge.h" for BLTBH uop. */
 
 
+#ifdef OPUS_X64
+#define LowWord(l) ((int)((uintptr_t)(l) & 0xffffu))
+#define HighWord(l) ((int)(((uintptr_t)(l) >> 16u) & 0xffffu))
+#define MakeLong(lo,hi) ((long)(((unsigned)(lo) & 0xffffu) | \
+		((unsigned long)((unsigned)(hi) & 0xffffu) << 16u)))
+#define BLTB(p1,p2,cb) bltbyteNat((p1), (p2), (cb))
+#define BLTBX(lp1,lp2,cb) bltbxNat((lp1), (lp2), (cb))
+#define BLTCX(w,lpw,cw) bltcxNat((w), (lpw), (cw))
+#define BLTBCX(b,lpb,cb) bltbcxNat((b), (lpb), (cb))
+#define BLTBV(p1,p2,cb) ((CHAR *)bltbyteNat((p1), (p2), (cb)) + (cb))
+#define BLTBXV(lp1,lp2,cb) ((CHAR FAR *)bltbxNat((lp1), (lp2), (cb)) + (cb))
+#else
 uop void _UOP_VOID();
 uop int _UOP_INT();
 uop long _UOP_LONG();
@@ -163,8 +179,13 @@ sys void * _SYS_PV();
 #define BLTBV(p1,p2,cb) _UOP_PB(2,0xe6,0x20, (CHAR *) (p1), (CHAR *) (p2), (int) (cb))
 #endif /* RCODE */
 #define BLTBXV(lp1,lp2,cb) _UOP_LPB(2,0xe6,0x24, (CHAR FAR *) (lp1), (CHAR FAR *) (lp2), (int) (cb))
+#endif /* OPUS_X64 */
 
+#ifdef OPUS_X64
+#define ALLOCA(cb)  _alloca((size_t)(cb))
+#else
 #define ALLOCA(cb)  _SYS_PV(7, (unsigned) (cb))
+#endif
 #define OurAllocA(cb)  ALLOCA(cb)
 
 #undef LOWORD
@@ -174,6 +195,14 @@ sys void * _SYS_PV();
 #define LOWORD(l)	(__FNATIVE__ ? ((WORD)(l)) : LowWord(l))
 #define HIWORD(l)	(__FNATIVE__ ? ((WORD)(((DWORD)(l) >> 16) & 0xffff)) : HighWord(l))
 
+#ifdef OPUS_X64
+#define bltbyte(pbFrom, pbTo, cb) bltbyteNat((pbFrom), (pbTo), (cb))
+#define bltb bltbyte
+#define bltbx(lpbFrom, lpbTo, cb) bltbxNat((lpbFrom), (lpbTo), (cb))
+#define bltbh(hpbFrom, hpbTo, cb) BLTBH((hpbFrom), (hpbTo), (cb))
+#define bltbcx(bFill, lpbTo, cb) bltbcxNat((bFill), (lpbTo), (cb))
+#define bltcx(wFill, lpwTo, cw) bltcxNat((wFill), (lpwTo), (cw))
+#else
 #define bltbyte( pbFrom, pbTo, cb )    (__FNATIVE__ ? bltbyteNat( pbFrom, pbTo, cb ) : BLTBV( pbFrom, pbTo, cb ))
 #define bltb bltbyte
 #define bltbx( lpbFrom, lpbTo, cb )    (__FNATIVE__ ? bltbxNat(lpbFrom, lpbTo, cb ) : BLTBXV( lpbFrom, lpbTo, cb ))
@@ -182,6 +211,7 @@ sys void * _SYS_PV();
 #define bltx( lpwFrom, lpwTo, cw )  (int FAR *)(__FNATIVE__ ? bltxNat(lpwFrom, lpwTo, cw) : BLTBXV( lpwFrom, lpwTo, (cw) * sizeof(int) ))
 #define bltbcx( bFill, lpbTo, cb )	 (__FNATIVE__ ? bltbcxNat( bFill, lpbTo, cb ) : BLTBCX( bFill, lpbTo, cb ))
 #define bltcx( wFill, lpwTo, cw )     (__FNATIVE__ ? bltcxNat(wFill, lpwTo, cw) : BLTCX( wFill, lpwTo, cw ))
+#endif /* OPUS_X64 */
 
 /* following constant belongs in file.n, but is widely used */
 #define ichMaxFile	120     /* same as windows OFSTRUCT szPathName */
@@ -421,8 +451,11 @@ struct DRC {
 /* Key Map Entry */
 typedef struct _kme
 	{
-	int kc : 12;
-	int kt : 3;
+	/* These are encoded fields, not signed arithmetic values.  Modern MSVC
+	   sign-extends the historical plain-int bitfields (ktMacro 6 became -2),
+	   which made every command key fail to dispatch in the 64-bit port. */
+	unsigned kc : 12;
+	unsigned kt : 3;
 	union {
 		int w;		/* generic */
 		BCM bcm;	/* ktMacro */
@@ -467,6 +500,14 @@ typedef struct _kmp
 	} KMP;
 
 #define cwKMP (sizeof(KMP) / sizeof(int))
+
+#ifdef OPUS_X64
+KMP **HkmpCreate();
+KMP **HkmpNew();
+KME *PkmeAddKc();
+KME *PkmeFromKc();
+KME *PkmeOfKcInChain();
+#endif
 
 #define cchMaxSzKey     32 /* for FKcToSz() buffers */
 
@@ -606,7 +647,7 @@ struct PREF
 	int	   fShowAllMacros: 1 ; 
 	int	   : 1 ; /* spare */
 		/* used in customize dialog */
-	int	   iAS: 2; /* Auto Save frequency index. */
+	unsigned int iAS: 2; /* Auto Save frequency index (0..3). */
 
 	int	   fDraftView: 1;	
 	int	   fZoomApp: 1;
@@ -699,7 +740,14 @@ typedef double TBNUM; /* NUM type for the toolbox */
 #define FNinchForSprmType(sprm)	fFalse
 
 /* note: ChUpper, QszUpper now functions  */
+#ifdef OPUS_X64
+/* Preserve Win16 AnsiLower's character-in-the-low-word convention without
+ * narrowing a native pointer through a 32-bit unsigned long. */
+#define ChLower(ch) \
+	((CHAR)(ULONG_PTR)CharLowerA((LPSTR)(ULONG_PTR)(unsigned char)(ch)))
+#else
 #define ChLower(ch)	    ((CHAR)AnsiLower((LPSTR)(unsigned long)ch))
+#endif
 #define QszLower(pch)	    (AnsiLower((LPSTR)pch))
 #define SaveWds(pwds)
 #define RestoreWds(pwds)
@@ -722,7 +770,16 @@ typedef double TBNUM; /* NUM type for the toolbox */
 #define ichMaxCmdLine   128      /* Longest command line accepted */
 #define ipchArgMax      10       /* Most command line arguments accepted */
 
+#ifdef OPUS_X64
+static __inline BOOL OpusPtInRect(struct PT pt, const struct RC *prc)
+	{
+	POINT point = { pt.xp, pt.yp };
+	return PtInRect((const RECT *)prc, point);
+	}
+#define FPtInRect(pt, prc)	OpusPtInRect((pt), (prc))
+#else
 #define FPtInRect(pt, prc)	PtInRect((LPRECT)prc, pt)
+#endif
 
 #define MwFromHwndMw(hwnd) ((hwnd)==NULL ? mwNil : GetWindowWord((hwnd),IDWMW))
 #define WwFromHwnd(hwnd) (GetWindowWord((hwnd),IDWWW))

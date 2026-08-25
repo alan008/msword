@@ -192,6 +192,13 @@ csconst int mpIFtnSepIhdt[] = {
 #define ihtstOddFtr     7
 
 
+#ifdef OPUS_X64
+csconst CHAR rghtst [][14]=
+{
+	"\006Header", "\006Footer", "\014First Header", "\014First Footer",
+	"\013Even Header", "\013Even Footer", "\012Odd Header", "\012Odd Footer"
+};
+#else
 csconst CHAR rghtst [][]=
 {
 	StKey("Header",HtHeader),                  /* ihtstHdr */
@@ -203,14 +210,24 @@ csconst CHAR rghtst [][]=
 	StKey("Odd Header",OddHeader),           /* ihtstOddHdr */
 	StKey("Odd Footer",OddFooter)            /* ihtstOddFtr */
 };
+#endif
 
 
+#ifdef OPUS_X64
+csconst CHAR rgFtnSepSt [][26] =
+{
+	"\022Footnote Separator",
+	"\030Footnote Cont. Separator",
+	"\025Footnote Cont. Notice"
+};
+#else
 csconst CHAR rgFtnSepSt [][] =
 {
 	StKey("Footnote Separator",FootnoteSeparator),
 			StKey("Footnote Cont. Separator",FootnoteContSeparator),
 			StKey("Footnote Cont. Notice",FootnoteContNotice)
 };
+#endif
 
 
 #undef StCS
@@ -627,14 +644,15 @@ int fFacingPage;
 	switch (fFirstPage + fFacingPage)
 		{
 	case 0:
-		vhtdHdrListBox = ~((unsigned char)vhtdFirstFacingPage);
+		vhtdHdrListBox = ~(*(unsigned char *)&vhtdFirstFacingPage);
 		break;
 	case 1:
 		vhtdHdrListBox = (fFirstPage ?
-				vhtdFirstPage : ~((unsigned char)vhtdFirstPage));
+				*(unsigned char *)&vhtdFirstPage :
+				~(*(unsigned char *)&vhtdFirstPage));
 		break;
 	case 2:
-		vhtdHdrListBox = (unsigned char)vhtdFirstFacingPage;
+		vhtdHdrListBox = *(unsigned char *)&vhtdFirstFacingPage;
 		break;
 	default :
 		Assert(fFalse);

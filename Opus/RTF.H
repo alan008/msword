@@ -1,3 +1,6 @@
+#ifndef OPUS_RTF_H_INCLUDED
+#define OPUS_RTF_H_INCLUDED
+
 #ifdef NOASM
 int RtfIn();
 #endif /* NOASM */
@@ -402,10 +405,13 @@ struct REBL
 /* cch of worse case RTF property string: \linerestart99999  */
 #define cchMaxPropRtf 17
 
+#ifndef OPUS_RARF_DEFINED
+#define OPUS_RARF_DEFINED
 struct RARF    /* RftAppendRgchtoFn parm */
 	{
 	int fn;
 	};
+#endif
 
 
 
@@ -632,3 +638,5 @@ struct FLDS  /* field state for stack */
 #define grpfSwXeT  (2)
 #define grpfSwTcF  (3)
 #define grpfSwTcL  (4)
+
+#endif /* OPUS_RTF_H_INCLUDED */

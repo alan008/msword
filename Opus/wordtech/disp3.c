@@ -673,6 +673,11 @@ struct RC *prcInval;
 	int iLevel;
 	int iRet;
 	struct RC rcwDisp, rcwPage, rcwClip;
+#ifdef OPUS_X64
+	int dypPageStep, ipgdMac;
+	struct RC rcwPageBase, rcwAdjacent;
+	struct DOD *pdod;
+#endif
 
 
 /* get region from display rectangle */
@@ -682,6 +687,9 @@ struct RC *prcInval;
 
 /* set region from page rect */
 	RceToRcw(pwwd, &pwwd->rcePage, &rcwPage);
+#ifdef OPUS_X64
+	rcwPageBase = rcwPage;
+#endif
 	if (prcInval != NULL)
 		SectRc(prcInval, &rcwPage, &rcwClip);
 	else
@@ -692,6 +700,32 @@ struct RC *prcInval;
 	SetRectRgn(vhrgnGrey, rcwDisp.xwLeft, rcwDisp.ywTop, rcwDisp.xwRight, rcwDisp.ywBottom);
 
 	iRet = CombineRgn(vhrgnGrey/*dest*/, vhrgnGrey/*src1*/, vhrgnPage/*src2*/, RGN_DIFF);
+#ifdef OPUS_X64
+	/* The Win95 chrome paints cached text for the neighboring sheets.  Keep
+	   those rectangles out of the legacy gray-workspace erase so an inactive
+	   page is not flashed gray immediately before the overlay restores it. */
+	pdod = PdodDoc(PmwdWw(ww)->doc);
+	ipgdMac = pdod->hplcpgd == hNil ? 0 : IMacPlc(pdod->hplcpgd);
+	dypPageStep = DyOfRc(&rcwPageBase) + max(8, dypGrayOutsideSci / 3);
+	if (pwwd->ipgd > 0)
+		{
+		rcwAdjacent = rcwPageBase;
+		OffsetRect((LPRECT)&rcwAdjacent, 0, -dypPageStep);
+		InflateRect((LPRECT)&rcwAdjacent, vsci.dxpBorder, vsci.dypBorder);
+		SetRectRgn(vhrgnPage, rcwAdjacent.xwLeft, rcwAdjacent.ywTop,
+				rcwAdjacent.xwRight, rcwAdjacent.ywBottom);
+		CombineRgn(vhrgnGrey, vhrgnGrey, vhrgnPage, RGN_DIFF);
+		}
+	if (pwwd->ipgd + 1 < ipgdMac)
+		{
+		rcwAdjacent = rcwPageBase;
+		OffsetRect((LPRECT)&rcwAdjacent, 0, dypPageStep);
+		InflateRect((LPRECT)&rcwAdjacent, vsci.dxpBorder, vsci.dypBorder);
+		SetRectRgn(vhrgnPage, rcwAdjacent.xwLeft, rcwAdjacent.ywTop,
+				rcwAdjacent.xwRight, rcwAdjacent.ywBottom);
+		CombineRgn(vhrgnGrey, vhrgnGrey, vhrgnPage, RGN_DIFF);
+		}
+#endif
 	if (iRet != ERROR && iRet != NULLREGION)
 		FillRgn(hdc, vhrgnGrey, vsci.hbrDesktop);
 
@@ -1826,7 +1860,12 @@ BOOL fBeep;
 		if (CpBackVisibleOutline(pdr->doc,
 				CpMacDocEdit(pdr->doc)) == cpNil)
 			{
-			if (fBeep) Beep();
+			if (fBeep)
+#ifdef OPUS_X64
+				MessageBeep(MB_OK);
+#else
+				Beep();
+#endif
 			return fTrue;
 			}
 		}
@@ -2049,6 +2088,7 @@ IpgdNextWw(ww, fRepag)
 	int ipgd = PwwdWw(ww)->ipgd + 1;
 	int doc = PmwdWw(ww)->doc;
 	struct PLC **hplcpgd;
+	struct PGD pgdLast;
 	struct RPL rpl;
 	struct LBS lbsText, lbsFtn;
 	int fFormatVisiSave;
@@ -2057,8 +2097,25 @@ IpgdNextWw(ww, fRepag)
 	int flmSave = vflm;
 #endif
 	Assert(PwwdWw(ww)->fPageView);
+	hplcpgd = PdodDoc(doc)->hplcpgd;
 
-	if (ipgd >= IMacPlc(PdodDoc(doc)->hplcpgd) && fRepag)
+#ifdef OPUS_X64
+	/* A valid final PGD whose sentinel already reaches cpMac is a known end
+	   of document.  Re-running the 1989 repaginator every time a wheel event
+	   presses against that edge can invalidate the live page descriptors and
+	   briefly erase (or crash) the last page. */
+	if (fRepag && ipgd >= IMacPlc(hplcpgd) &&
+			IMacPlc(hplcpgd) > 0)
+		{
+		GetPlc(hplcpgd, IMacPlc(hplcpgd) - 1, &pgdLast);
+		if (!pgdLast.fUnk &&
+				CpPlc(hplcpgd, IMacPlc(hplcpgd)) >=
+				CpMacDocEdit(doc))
+			return ipgdNil;
+		}
+#endif
+
+	if (ipgd >= IMacPlc(hplcpgd) && fRepag)
 		{
 #ifdef MAC
 		InitFliForLayout(lmPagevw, &fFormatVisiSave);
@@ -2076,7 +2133,7 @@ IpgdNextWw(ww, fRepag)
 		EndFliLayout(lmSave, WinMac(flmSave, fFormatVisiSave));
 		}
 
-	return ipgd >= IMacPlc(PdodDoc(doc)->hplcpgd) ? ipgdNil : ipgd;
+	return ipgd >= IMacPlc(hplcpgd) ? ipgdNil : ipgd;
 }
 
 
@@ -2127,7 +2184,11 @@ int ww;
 
 /* special case if page is smaller than rcDisp: center the page in the display */
 	if (FSmallPage(ww, &dxw, &dyw) || dxw > 0)
+#ifdef OPUS_X64
+		return max(dxpGrayOutsideSci / 2, (dxw >> 1));
+#else
 		return (dxw >> 1);
+#endif
 
 	if (pwwd->ipgd == ipgdNil)
 		{
@@ -2140,7 +2201,12 @@ int ww;
 	GetXlMargins(&pdod->dop, pgd.pgn & 1,
 			WinMac(vfli.dxsInch, DxsSetDxsInch(DocBaseWw(ww))),
 			&xlLeft, &xlRight);
-	return max(dxwSelBarSci - xlLeft, ((dxw >> 1) - dxpGrayOutsideSci));
+	dxw = max(dxwSelBarSci - xlLeft, ((dxw >> 1) - dxpGrayOutsideSci));
+#ifdef OPUS_X64
+	/* Reserve a narrow gutter for the Word 95 vertical ruler. */
+	dxw = max(dxpGrayOutsideSci / 2, dxw);
+#endif
+	return dxw;
 }
 
 
@@ -2152,7 +2218,13 @@ int ww;
 /* return ye such that if pwwd->yeTop equals ye, then top of main text area is at 
 the top of the display.
 */
+#ifdef OPUS_X64
+	/* The Win95 presentation keeps the physical top edge of the sheet visible
+	   instead of hiding the top margin above the viewport. */
+	return dypGrayOutsideSci;
+#else
 	return (YePage(ww, fTrue/*fTop*/));
+#endif
 }
 
 
@@ -2421,6 +2493,9 @@ EXPORT SetElevWw(ww)
 	if (pwwd->fPageView)
 		{
 		int dqNextPg, dqCurPg;
+#ifdef OPUS_X64
+		int yeHome, yeLastPage;
+#endif
 		cpCurPg = CpFromIpgd(doc, ww, pwwd->ipgd); /* HM */
 		if ((ipgd = IpgdNextWw(ww, fFalse)) == ipgdNil)
 			cpNextPg = CpMacDoc(doc);
@@ -2431,9 +2506,24 @@ EXPORT SetElevWw(ww)
 		pwwd = PwwdWw(ww);
 		dqCurPg = DqRatio(cpCurPg, dqMax - dqPgvwElevSpace, cpMac);
 		dqNextPg = DqRatio(cpNextPg, dqMax - dqPgvwElevSpace, cpMac);
+#ifdef OPUS_X64
+		yeHome = YeTopPage(ww);
+		if (ipgd == ipgdNil)
+			{
+			yeLastPage = min(yeHome, pwwd->rcwDisp.ywBottom -
+					DyOfRc(&pwwd->rcePage) - dypGrayOutsideSci);
+			dyeScrollMac = max(1, yeHome - yeLastPage);
+			}
+		else
+			dyeScrollMac = max(1, DyOfRc(&pwwd->rcePage) +
+					max(8, dypGrayOutsideSci / 3));
+		dyeScroll = min(dyeScrollMac,
+				max(0, yeHome - pwwd->rcePage.yeTop));
+#else
 		dyeScrollMac = max(1,
 				DyOfRc(&pwwd->rcePage) - DyOfRc(&pwwd->rcwDisp));
 		dyeScroll = min(dyeScrollMac, max(0, -pwwd->rcePage.yeTop));
+#endif
 		if (dyeScrollMac > 0)
 			dq = min( dqCurPg + NMultDiv(dqNextPg - dqCurPg, dyeScroll, dyeScrollMac),
 					dqMax - dqPgvwElevSpace);
@@ -2807,7 +2897,13 @@ TrashWw(ww)
 if there is invalid area caused by a dialog box, DrawBlankPage will only
 redraw that area so we must force the whole rect to be invalidated. */
 		if (pwwd->fPageView)
-			InvalidateRect(pwwd->hwnd, (LPRECT)&pwwd->rcwDisp, fTrue);
+			InvalidateRect(pwwd->hwnd, (LPRECT)&pwwd->rcwDisp,
+#ifdef OPUS_X64
+					fFalse
+#else
+					fTrue
+#endif
+					);
 #endif
 		}
 

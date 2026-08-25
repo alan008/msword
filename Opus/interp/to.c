@@ -2,7 +2,11 @@
 */
 #ifdef DEBUG	/* whole file */
 
+#ifdef OPUS_X64
+#include "opus_x64_compat.h"
+#else
 #include <qwindows.h>
+#endif
 #include <qsetjmp.h>
 #include <uops.h>
 #include <el.h>

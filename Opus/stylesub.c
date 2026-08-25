@@ -123,7 +123,11 @@ void ToggleShowStd();
 int vistLbMac;
 int vdocStsh = docNil;
 
+#ifdef OPUS_X64
+csconst char rgszStd[][21] =
+#else
 csconst char rgszStd[][] =
+#endif
 {
 	SzKey("Normal",StyleNormal),      SzKey("Normal Indent",NormalIndent),
 			SzKey("heading 1",heading1),      SzKey("heading 2",heading2),

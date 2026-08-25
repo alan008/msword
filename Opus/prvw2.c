@@ -91,8 +91,8 @@ extern uns **HCopyHeapBlock();
 extern DWORD GetRgbIco();
 
 /* MUST match declaration in preview.c */
-csconst CHAR szCsPrvwOnePg[] = SzKey("One P&age",PrvwOnePg);
-csconst CHAR szCsPrvwTwoPg[] = SzKey("Two P&ages",PrvwTwoPg);
+static csconst CHAR szCsPrvwOnePg[] = SzKey("One P&age",PrvwOnePg);
+static csconst CHAR szCsPrvwTwoPg[] = SzKey("Two P&ages",PrvwTwoPg);
 
 LONG lParamPrvwDrag = (LONG) -1;
 
@@ -765,7 +765,7 @@ BOOL fTellCBT;
 		{
 		/* Remember how many characters are being put in the display. */
 		vpvs.cchIbLast = cch;
-		SetIibbTexthwndIb(vhwndPrvwIconBar, iibbPrvwStats, szBuf);
+		SetIibbTextHwndIb(vhwndPrvwIconBar, iibbPrvwStats, szBuf);
 		GrayIibbHwndIb(vhwndPrvwIconBar, iibbPrvwStats, fFalse);
 		}
 }
@@ -897,7 +897,7 @@ CacheAbsObj()
 /* %%Function:ChangePrvwCancel %%Owner:davidbo */
 ChangePrvwCancel()
 {
-	SetIibbTexthwndIb(vhwndPrvwIconBar, iibbPrvwClose, SzSharedKey("&Close",PreviewIBClose));
+	SetIibbTextHwndIb(vhwndPrvwIconBar, iibbPrvwClose, SzSharedKey("&Close",PreviewIBClose));
 	if (vhwndCBT && lParamPrvwDrag != (LONG) -1)
 		{
 		SendMessage(vhwndCBT, WM_CBTSEMEV, smvPrvwDrag, lParamPrvwDrag);
@@ -1091,7 +1091,7 @@ FPrvwPages(wPages)
 		CopyCsSz(szCsPrvwOnePg, sz);
 	else
 		CopyCsSz(szCsPrvwTwoPg, sz);
-	SetIibbTexthwndIb(vhwndPrvwIconBar, iibbPrvwPages, sz);
+	SetIibbTextHwndIb(vhwndPrvwIconBar, iibbPrvwPages, sz);
 
 	vpvs.f1To2 = vpref.fPrvwTwo && !fWasTwo;
 	if (vpvs.fModeMargin)
@@ -1168,7 +1168,11 @@ HDC hdc;
 
 	Assert(hdc);
 	SetRect((LPRECT) &rcClip,xpMinPrvw,ypMinPrvw,vpvs.xpMacPrvw,vpvs.ypMacPrvw);
+	#ifdef OPUS_X64
+	OpusSetPtFromLParam(ptOld, (long) zpUnknown);
+	#else
 	ptOld = MAKEPOINT((long) zpUnknown);
+	#endif
 	while (FStillDownReplay(ppt,fFalse))
 		{
 		/* If cursor is in a page, show offset from upper left

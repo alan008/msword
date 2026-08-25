@@ -377,7 +377,7 @@ csconst void (*rgpfnBanter[])() =
 };
 
 
-csconst char rgszLabels[][] =
+csconst char *rgszLabels[] =
 {
 	szBoldDef,szItalicDef,szNoUnderlineDef,szUnderlineDef,szWordULDef,
 			szDoubleULDef,szDottedULDef,szStrikeDef,szOutlineDef,szShadowDef,
@@ -463,12 +463,12 @@ csconst struct BND rgbndDef[] =
 	{ fFalse, fTrue,  fFalse, fFalse, sprmPBrcBar, ipfnBorder, iszOutsideBar },
 	{ fFalse, fTrue,  fFalse, fFalse, sprmNoop, ipfnBorder, iszBox },
 	{ fFalse, fFalse, fTrue,  fFalse, 4, ipfnHeader, iszPosition },
-	{ fFalse, fFalse, fFalse, fFalse, sprmPDxaAbs, ipfnDxaAbs, 0}
+	{ fFalse, fFalse, fFalse, fFalse, sprmPDxaAbs, ipfnDxaAbs, 0},
 
 
 { 
 	fFalse, fTrue,  fFalse, fFalse, sprmPPc, ipfnPc, iszRelativeTo },
-	{ fFalse, fFalse, fFalse, fFalse, sprmPDyaAbs, ipfnDyaAbs, 0}
+	{ fFalse, fFalse, fFalse, fFalse, sprmPDyaAbs, ipfnDyaAbs, 0},
 
 
 { 

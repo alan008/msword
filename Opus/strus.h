@@ -30,13 +30,24 @@
 #ifdef STRTBL
 
 /* the default field strings for US */
+#ifndef OPUS_STE_DEFINED
+#define OPUS_STE_DEFINED
 struct STE
-		{
-		int id;
-		CHAR sz[];
-		};
+        {
+        int id;
+#ifdef OPUS_X64
+        CHAR sz[cchMaxSz];
+#else
+        CHAR sz[];
+#endif
+        };
+#endif
 
+#ifdef OPUS_X64
+static csconst struct STE rgsteEng [] =
+#else
 csconst struct STE rgsteEng [] =
+#endif
 	{  /* id,           sz              */
 
 /* S Z G  F L T  S I N G L E */

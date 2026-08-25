@@ -113,6 +113,9 @@ extern int              vfTableKeymap;
 extern HWND		vhwndMsgBoxParent;
 extern struct UAB       vuab;
 extern int              dclMac;
+#ifdef OPUS_X64
+extern int OpusWin95DisplayAlias();
+#endif
 extern CHAR             szApp[];
 extern HBRUSH           vhbrGray;
 extern int              mwMac;
@@ -131,11 +134,15 @@ HWND			vhwndZoom = hNil;
 
 
 /* %%Function:MwdWndProcRare %%Owner:chic */
+#ifdef OPUS_X64
+LRESULT MwdWndProcRare(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+#else
 long MwdWndProcRare(hwnd, message, wParam, lParam)
 HWND hwnd;
 int message;
 WORD wParam;
 LONG lParam;
+#endif
 {
 
 	extern int mwCreate;
@@ -169,12 +176,21 @@ LONG lParam;
 			{
 			struct MWD *pmwd = PmwdMw(mw);
 
+#ifdef OPUS_X64
+			pmwd->xp = (short) LOWORD(lParam);
+			pmwd->yp = (short) HIWORD(lParam);
+#else
 			pmwd->xp = LOWORD(lParam);
 			pmwd->yp = HIWORD(lParam);
+#endif
 			/* the dimensions are recorded in the size message */
 
 			if (vfRecording && fRecordMove)
+#ifdef OPUS_X64
+				RecordDocMove((short) LOWORD(lParam), (short) HIWORD(lParam));
+#else
 				RecordDocMove(LOWORD(lParam), HIWORD(lParam));
+#endif
 			fRecordMove = fFalse;
 			}
 		break;
@@ -214,11 +230,16 @@ LONG lParam;
 
 
 /* %%Function:RareWwPaneWndProc %%Owner:chic */
+#ifdef OPUS_X64
+LRESULT RareWwPaneWndProc(HWND hwnd, UINT message, WPARAM wParam,
+                         LPARAM lParam)
+#else
 long RareWwPaneWndProc(hwnd, message, wParam, lParam)
 HWND hwnd;
 int message;
 WORD wParam;
 LONG lParam;
+#endif
 {
 	int ww;
 	struct WWD *pwwd;
@@ -945,7 +966,6 @@ int  nfo;
 *
 *
 */
-
 
 /* %%Function:FNormalizeSzFile %%Owner:chic */
 FNormalizeSzFile( szFile, szNormal, nfo )
@@ -1708,9 +1728,15 @@ char * st;
 }
 
 
+#ifdef OPUS_X64
+csconst char stDocument[] = "\010Document";
+csconst char stFormLetter[] = "\014Form Letters";
+csconst char stTemplate[] = "\010Template";
+#else
 csconst char stDocument[] = StSharedKey("Document",Document);
 csconst char stFormLetter[] = StSharedKey("Form Letters",FormLetters);
 csconst char stTemplate[] = StSharedKey("Template",Template);
+#endif
 
 /* G E T  D O C  S T */
 /*  Get name of a doc into st.  St must have sufficient room (up to
@@ -1991,6 +2017,9 @@ int rgmw[], imwMac;
 
 	Assert(doc != docNil);
 	GetDocSt(doc, st, gdsoRelative);
+#ifdef OPUS_X64
+	OpusWin95DisplayAlias(st);
+#endif
 
 	if (imwMac > 1)
 		/* compute imw of mw and append :<imw+1> */

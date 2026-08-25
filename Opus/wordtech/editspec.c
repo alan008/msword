@@ -1851,7 +1851,11 @@ struct CA *pcaIns;
 	/* since not block, we can call this */
 	return (FDelCkBlockOk(rpk, pcaIns));
 LRetFalse:
+#ifdef OPUS_X64
+	MessageBeep(MB_OK);
+#else
 	Beep();
+#endif
 	return fFalse;
 }
 
@@ -2067,7 +2071,11 @@ last para mark. This way sel is not changed if a test fails */
 	return fTrue;
 LBeepReturn:
 	if (fReportErr)
+#ifdef OPUS_X64
+		MessageBeep(MB_OK);
+#else
 		Beep();
+#endif
 	return fFalse;
 }
 

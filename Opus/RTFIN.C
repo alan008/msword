@@ -115,7 +115,7 @@ int ftcMapDef = ftcDefault;
 #endif /* PCJ */
 #endif /* DEBUG */
 
-csconst char rgchRTF[] = {
+static csconst char rgchRTF[] = {
 	'{', '\\','r','t','f'};
 
 
@@ -124,7 +124,7 @@ struct DTR dtrRTF;  /* date time record */
 /* from sdm.h . Illegal return value from wFromszrtf */
 #define	wError		(-32766)	// Ints. 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 csconst char mpchMACchANSI[128] =
 {
 	/* 128   129   130   131   132   133   134   135  */
@@ -237,10 +237,10 @@ csconst char mpchPCAchANSI[128] =
 };
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /*	R T F  I N
 
 Inputs:
@@ -269,7 +269,7 @@ int cch;
 #ifdef DEBUG
 	Assert (cbPAP >= cbCHP);
 	vhribl = hribl;
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 	pribl = *hribl;  /* local heap pointer usage only */
 
@@ -1266,7 +1266,7 @@ LRet:
 }
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 
 /*  %%Function:  C_ChMapSpecChar  %%Owner:  bobz       */
 
@@ -1314,7 +1314,7 @@ LSpecLow:
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 /*  %%Function:  FStackRtfState  %%Owner:  bobz       */
 

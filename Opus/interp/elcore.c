@@ -1,6 +1,11 @@
 /* elcore.c -- resident portion of OpEL */
 
+#ifdef OPUS_X64
+#include "opus_x64_compat.h"
+#include "opus_elx_dispatch.h"
+#else
 #include <qwindows.h>
+#endif
 #include <qsetjmp.h>
 #include <el.h>
 #include "eltools.h"
@@ -56,7 +61,7 @@ extern int vfInCmd;
 #endif /* DEBUG */
 
 
-csconst BYTE mpelcccb[] = {
+static csconst BYTE mpelcccb[] = {
 	CbElcr(rgchEndLineNolabel),
 			CbElcr(rgchEndLineIdent), CbElcr(rgchEndLineInt), CbElcr(rgchEndElt),
 			CbElcr(rgchEndElx), CbElcr(rgchEndElk), CbElcr(rgchEndNum),
@@ -67,12 +72,12 @@ csconst BYTE mpelcccb[] = {
 };
 
 
-csconst BYTE mpelrelv[] =
+static csconst BYTE mpelrelv[] =
 {
 	elvNil, elvNum, elvInt, elvSd, elvArray, elvNil};
 
 
-csconst NUM numOne = {
+static csconst NUM numOne = {
 	0, 0, 0, 0, 0, 0, 240, 63};	/* 1 */
 
 
@@ -405,7 +410,7 @@ LElseIf:
 
 						LdiNum(&numStep);
 						CNumInt(0);
-						mtc = CmpNum();
+						mtc.l = CmpNum();
 
 						sgnStep = (mtc.w2 < 0) ? -1 : 1;
 						}
@@ -431,7 +436,7 @@ LElseIf:
 
 						numVar = hpvar->num;
 						numT = hpcsr->numNextTo;
-						mtc = Cmp2Num(&numVar, &numT);
+						mtc.l = Cmp2Num(&numVar, &numT);
 						sgn = mtc.w2;
 						if (!(hpcsr->sgnNextStep == 1 ? sgn <= 0 : sgn >= 0))
 							{
@@ -476,7 +481,7 @@ LElseIf:
 
 					numT = hpcsr->numNextTo;
 
-					mtc = Cmp2Num(&numVar, &numT);
+					mtc.l = Cmp2Num(&numVar, &numT);
 					sgn = mtc.w2;
 					if (hpcsr->sgnNextStep == 1 ? sgn <= 0 : sgn >= 0)
 						{
@@ -2398,6 +2403,10 @@ BOOL fSuper;
 			* and repeat the loop (which will push args and make the call).
 			*/
 		HCAB hcabArg;
+#ifdef OPUS_X64
+		OPUS_ELX_NATIVE_ARG rgNativeArgs[celpMax + 1];
+		int cNativeArgs = 0;
+#endif
 
 		if (!fDoCall)
 			{
@@ -2466,22 +2475,54 @@ BOOL fSuper;
 					Assert(FALSE);
 				case elpInt:
 				case elpHst:
+#ifdef OPUS_X64
+					rgNativeArgs[cNativeArgs].kind =
+							ele.rgelp[ielp] == elpHst ?
+							opusElxArgPointer : opusElxArgInt;
+					if (ele.rgelp[ielp] == elpHst)
+						rgNativeArgs[cNativeArgs].pointer = NULL;
+					else
+						rgNativeArgs[cNativeArgs].integer = 0;
+					cNativeArgs++;
+#else
 					StackW(0);
+#endif
 					cwPushed++;
 					break;
 				case elpHpsd:
+#ifdef OPUS_X64
+					rgNativeArgs[cNativeArgs].kind = opusElxArgPointer;
+					rgNativeArgs[cNativeArgs++].pointer = NULL;
+#else
 					StackL(hpNil);
+#endif
 					cwPushed++;
 					break;
 				case elpHpsdNum:
+#ifdef OPUS_X64
+					rgNativeArgs[cNativeArgs].kind = opusElxArgPointer;
+					rgNativeArgs[cNativeArgs++].pointer = NULL;
+					rgNativeArgs[cNativeArgs].kind = opusElxArgNum;
+					BLTBCX(0, rgNativeArgs[cNativeArgs].num, sizeof(NUM));
+					cNativeArgs++;
+					cwPushed += 2 + cbNUM / sizeof(int);
+					break;
+#else
 					StackL(hpNil);
 					cwPushed += 2;
 					/* fall through */
+#endif
 				case elpNum:
+#ifdef OPUS_X64
+					rgNativeArgs[cNativeArgs].kind = opusElxArgNum;
+					BLTBCX(0, rgNativeArgs[cNativeArgs].num, sizeof(NUM));
+					cNativeArgs++;
+#else
 					StackW(0);
 					StackW(0);
 					StackW(0);
 					StackW(0);
+#endif
 					cwPushed += 4;
 					break;
 					}
@@ -2517,19 +2558,36 @@ BOOL fSuper;
 				NUM numT;
 
 			default:
+#ifndef OPUS_X64
 				while (cwPushed-- > 0)
 					WordFromStack();
+#endif
 				Assert(FALSE);
 			case elpInt:
+#ifdef OPUS_X64
+				rgNativeArgs[cNativeArgs].kind = opusElxArgInt;
+				rgNativeArgs[cNativeArgs++].integer = hpev->w;
+#else
 				StackW(hpev->w);
+#endif
 				cwPushed += 1;
 				break;
 			case elpHst:
+#ifdef OPUS_X64
+				rgNativeArgs[cNativeArgs].kind = opusElxArgPointer;
+				rgNativeArgs[cNativeArgs++].pointer = hpev->hst;
+#else
 				StackW(hpev->hst);
+#endif
 				cwPushed += 1;
 				break;
 			case elpHpsd:
+#ifdef OPUS_X64
+				rgNativeArgs[cNativeArgs].kind = opusElxArgPointer;
+				rgNativeArgs[cNativeArgs++].pointer = &hpev->sd;
+#else
 				StackL(&hpev->sd);
+#endif
 				cwPushed += 2;
 				break;
 			case elpHpsdNum:
@@ -2538,8 +2596,16 @@ BOOL fSuper;
 					/* Push the hpsd, and a
 						* garbage NUM.
 						*/
+#ifdef OPUS_X64
+					rgNativeArgs[cNativeArgs].kind = opusElxArgPointer;
+					rgNativeArgs[cNativeArgs++].pointer = &hpev->sd;
+					rgNativeArgs[cNativeArgs].kind = opusElxArgNum;
+					BLTBH(&numT, rgNativeArgs[cNativeArgs].num, sizeof(NUM));
+					cNativeArgs++;
+#else
 					StackL(&hpev->sd);
 					StackNum(numT);
+#endif
 					cwPushed += 2 +
 							cbNUM/sizeof(int);
 					break;
@@ -2547,13 +2613,24 @@ BOOL fSuper;
 				/* Push hpNil, and the NUM
 					* value.
 					*/
+#ifdef OPUS_X64
+				rgNativeArgs[cNativeArgs].kind = opusElxArgPointer;
+				rgNativeArgs[cNativeArgs++].pointer = NULL;
+#else
 				StackL(hpNil);
+#endif
 				cwPushed += 2;
 				/* fall through */
 			case elpNum:
 				BLTBH(&hpev->num,
 						(NUM huge *)&numT, cbNUM);
+#ifdef OPUS_X64
+				rgNativeArgs[cNativeArgs].kind = opusElxArgNum;
+				BLTBH(&numT, rgNativeArgs[cNativeArgs].num, sizeof(NUM));
+				cNativeArgs++;
+#else
 				StackNum(numT);
+#endif
 				cwPushed +=
 						sizeof(NUM) / sizeof(int);
 				break;
@@ -2674,7 +2751,15 @@ BOOL fSuper;
 
 		case elrVoid:
 			if (fElElx)
+				{
+#ifdef OPUS_X64
+				if (!OpusInvokeElx((void *)ele.pfn, elrVoid,
+						cNativeArgs, rgNativeArgs, NULL))
+					RtError(rerrInternalError);
+#else
 				(*(void (*)())ele.pfn)();
+#endif
+				}
 			else
 				{
 				int cmd;
@@ -2699,6 +2784,11 @@ BOOL fSuper;
 
 		case elrNum:
 				{
+#ifdef OPUS_X64
+				if (!OpusInvokeElx((void *)ele.pfn, elrNum,
+						cNativeArgs, rgNativeArgs, hpvalReturn))
+					RtError(rerrInternalError);
+#else
 				if (SbOfHp(hpvalReturn) == 1)
 					{
 					*(NUM *)IbOfHp(hpvalReturn) =
@@ -2711,11 +2801,18 @@ BOOL fSuper;
 					numT = (*(NUM (*)())ele.pfn)();
 					BLTBH((NUM huge *)&numT, hpvalReturn, cbNUM);
 					}
+#endif
 				break;
 				}
 		case elrInt:
 		case elrSd:
+#ifdef OPUS_X64
+			if (!OpusInvokeElx((void *)ele.pfn, elr,
+					cNativeArgs, rgNativeArgs, hpvalReturn))
+				RtError(rerrInternalError);
+#else
 			*(WORD huge *)hpvalReturn = (*(WORD (*)())ele.pfn)();
+#endif
 			if (elr == elrSd && 
 					*((SD huge *) hpvalReturn) == sdNil)
 				{

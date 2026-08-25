@@ -155,7 +155,11 @@ CMB * pcmb;
 
 	SetBytes(&dli, 0, sizeof (DLI));
 	dli.fdlg = fdlgModal | fdlgFedt;
+#ifdef OPUS_X64
+	dli.wRef = (UINT_PTR)pcmb;
+#else
 	dli.wRef = (WORD) pcmb;
+#endif
 
 	/* this returns from this func if there is not enough stack for AllocA below */
 	ReturnOnNoStack(cb, tmcError, fTrue);
@@ -527,11 +531,15 @@ char *PchPrevTextBrk();
 /*  NOTE: Messages bound for this WndProc are filtered in wprocn.asm */
 /*  %%Function:  FedtWndProc  %%Owner:  bryanl       */
 
+#ifdef OPUS_X64
+LRESULT CALLBACK FedtWndProc(HWND hwnd, UINT wm, WPARAM wParam, LPARAM lParam)
+#else
 long EXPORT FAR PASCAL FedtWndProc(hwnd, wm, wParam, lParam)
 HWND hwnd;
 int wm;
 int wParam;
 long lParam;
+#endif
 {
 	FEDT **hfedt;
 	int ich, cch;
@@ -767,7 +775,13 @@ SuccessCCP:
 		return(1L);
 
 	case EM_SETSEL:
+#ifdef OPUS_X64
+		/* Win32 and later pass the start in wParam and the end in lParam.
+		 * The Win16 edit message packed both 16-bit values into lParam. */
+		FedtSetSel(hfedt, (int) wParam, (int) lParam);
+#else
 		FedtSetSel(hfedt, LOWORD(lParam), HIWORD(lParam));
+#endif
 		FedtReleaseDC(hfedt);
 		break;
 
@@ -829,7 +843,7 @@ int fn;
 		goto LRetErr;
 
 	lRet = SendMessage(hwndParent, WM_COMMAND,
-			GetWindowWord(hwnd, GWW_ID), MakeLong(hwnd, fn));
+			GetDlgCtrlID(hwnd), MakeLong(hwnd, fn));
 /* Set handle to NULL if notification caused window to be destroyed */
 	if (IsWindow( hwnd ))
 		*phfedt = HfedtFromHwnd(hwnd);
@@ -867,10 +881,14 @@ HWND hwnd;
 		return FALSE;
 	pfedtT = *hfedt;
 	SetBytes( pfedtT, 0, sizeof(FEDT));
+#ifdef OPUS_X64
+	SetWindowLongPtr(hwnd, 0, (LONG_PTR)hfedt);
+#else
 	SetWindowWord(hwnd, 0, hfedt);
+#endif
 	pfedtT->liMax = 1;
 	pfedtT->hwnd = hwnd;
-	pfedtT->hwndParent = GetWindowWord(hwnd,GWW_HWNDPARENT);
+	pfedtT->hwndParent = GetParent(hwnd);
 	Assert( pfedtT->hwndParent != NULL );
 	pfedtT->liMac = 1;
 	pfedtT->fSingleLine = (ws & FS_MULTILINE) == 0;
@@ -914,8 +932,13 @@ HDC hdc;
 
 	pfedt->hdc = hdc;
 	if ((hwndParent = GetParent(pfedt->hwnd)) != NULL &&
+#ifdef OPUS_X64
+			((hbr = (HBRUSH)SendMessage(hwndParent, WM_CTLCOLOREDIT,
+			(WPARAM)hdc, (LPARAM)pfedt->hwnd)) != NULL))
+#else
 			((hbr = (HBRUSH)SendMessage( hwndParent, WM_CTLCOLOR,
 			(WORD)hdc, MAKELONG(pfedt->hwnd, CTLCOLOR_EDIT))) != NULL))
+#endif
 		SelectObject(hdc, hbr);
 	SetBkColor(hdc, vsci.rgbBkgrnd );
 	SetTextColor(hdc, vsci.rgbText );

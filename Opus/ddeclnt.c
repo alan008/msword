@@ -46,7 +46,11 @@ extern BOOL             vfDeactByOtherApp;
 extern struct DDES      vddes;
 extern IDF		vidf;
 
-csconst CHAR stAppDde[] = St("WinWord");
+#ifdef OPUS_X64
+static csconst CHAR stAppDde[] = { 7, 'W', 'i', 'n', 'W', 'o', 'r', 'd' };
+#else
+static csconst CHAR stAppDde[] = St("WinWord");
+#endif
 csconst CHAR szCSMergeFormat[] = SzSharedKey(" \\* mergeformat",DdeMergeFormat);
 
 /* C M D  P A S T E  L I N K */

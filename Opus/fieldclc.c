@@ -780,8 +780,16 @@ int istError;
 
 	if (istError != iNil)
 		{
+#ifdef OPUS_X64
+		int cchError = (int)strlen(rgstFldError[istError]);
+		Assert(cchError <= 255);
+		stBuffer[0] = (CHAR)cchError;
+		bltbx((CHAR FAR *)rgstFldError[istError],
+				(CHAR FAR *)(stBuffer + 1), cchError);
+#else
 		bltbx ((CHAR FAR *)rgstFldError [istError], (CHAR FAR *)stBuffer, 
 				*rgstFldError [istError]+1);
+#endif
 
 		/*  specific error message */
 		if (!FInsertRgch (doc, cp+*stT, stBuffer+1, *stBuffer, &chp, NULL))

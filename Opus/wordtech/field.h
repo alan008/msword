@@ -715,7 +715,7 @@ csconst struct EFLT dnflt [fltMax] =
 /* fltTime */       { 0, 1, 1, 0, fltgOther, frmUser|frmPrint,
 						FcrCalcFltDateTime},
 /* fltPage */       { 0, 1, 1, 0, fltgOther, frmUser|frmPaginate,   
-						FcrCalcFltPage  }
+						FcrCalcFltPage  },
 /* fltExp */        { 0, 1, 1, 0, fltgOther, frmUser|frmHdrAll|frmMerge,    
 						FcrCalcFltExp   },
 /* fltQuote */      { 0, 1, 1, 0, fltgOther, frmUser|frmMerge|frmHdr1st,    
@@ -768,7 +768,14 @@ csconst struct EFLT dnflt [fltMax] =
 #ifdef FIELDCMD
 /*  Field Calculation Error strings */
 #define stErrorDef StFrameKey ("Error! ",FieldErrorSpace)
+#ifdef OPUS_X64
+#pragma push_macro("StKey")
+#undef StKey
+#define StKey(s, key) s
+csconst CHAR * const rgstFldError[] =
+#else
 csconst CHAR rgstFldError [][] =
+#endif
 	{
 		StKey ("Bookmark not defined.",BookmarkNotDefined),
 		StKey ("No bookmark name given.",NoBookmarkNameGiven),
@@ -820,6 +827,9 @@ csconst CHAR rgstFldError [][] =
 		StKey ("Not a valid heading level in TOC entry on page ",NotValidHeadingLevelTC),
 		StKey ("Cannot repaginate; no printer installed.",NoPrinterTocField),
 	};
+#ifdef OPUS_X64
+#pragma pop_macro("StKey")
+#endif
 #endif /* FIELDCMD */
 
 #define istNil                      (-1)
@@ -873,12 +883,21 @@ csconst CHAR rgstFldError [][] =
 
 #ifdef FORMATSP
 /* Display Field Messages */
+#ifdef OPUS_X64
+csconst CHAR rgstFltMessage [3][20] =
+	{
+		"\006Error!",
+		"\023Main Document Only.",
+		"\003###",
+	};
+#else
 csconst CHAR rgstFltMessage [][] =
 	{
 		StKey ("Error!",FieldError),
 		StKey ("Main Document Only.",MainDocOnly),
 		StKey ("###",NoMemNumber),
 	};
+#endif
 #endif /* FORMATSP */
 
 #define istMsgError                 0

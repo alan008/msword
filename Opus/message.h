@@ -28,7 +28,24 @@ typedef struct
 		char    *st;
 		} MST;
 
+#ifdef OPUS_X64
+struct PPR;
+struct PPR **HpprStartProgressReport(MST mst, unsigned *rgw, int nIncr,
+		int fAbortCheck);
+
+static __inline MST OpusMakeMst(cxt, st)
+int cxt;
+char *st;
+	{
+	MST mst;
+	mst.cxt = cxt;
+	mst.st = st;
+	return mst;
+	}
+#define Mst(cxt,st) OpusMakeMst((cxt),(st))
+#else
 #define Mst(cxt,st)     ((MST)MakeLong((cxt),(st)))
+#endif
 
 /* I M P O R T A N T:
 

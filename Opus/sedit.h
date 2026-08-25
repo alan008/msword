@@ -4,9 +4,15 @@
 /* -----Static Edit Constants */
 
 #define IDSEDITDSCRP          0
+#ifdef OPUS_X64
+#define IDSEDITDXPCH          8
+#define IDSEDITDYPEXTLEAD     10
+#define IDSEDITDYPHEIGHT      12
+#else
 #define IDSEDITDXPCH          2
 #define IDSEDITDYPEXTLEAD     4
 #define IDSEDITDYPHEIGHT      6
+#endif
 
 /* -----Static Edit Styles */
 #define SES_HYPHENATE           0x0001L  /* The one used in hyphenation */

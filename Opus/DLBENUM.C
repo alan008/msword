@@ -44,6 +44,16 @@ DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 
 #include "dlbenum.h"
 
+#ifdef OPUS_X64
+/* This table is consumed only through CopyEntblToSz.  Keep source labels as
+ * ordinary native literals and convert at that boundary. */
+#undef StKey
+#undef StShared
+#undef StSharedKey
+#define StKey(text, key) text
+#define StShared(text) text
+#define StSharedKey(text, key) text
+#endif
 
 csconst ENTBL rgEntbl[] = {
 	{ 
@@ -168,9 +178,13 @@ CHAR    *sz;
 
 	Assert(isz < rgEntbl[iEntbl].iMax && iEntbl < iEntblMax);
 
+	#ifdef OPUS_X64
+	strcpy(sz, rgEntbl[iEntbl].rgst[isz]);
+	#else
 	bltbx((CHAR FAR *) (rgEntbl[iEntbl].rgst[isz]), (CHAR FAR *) sz, 
 			rgEntbl[iEntbl].rgst[isz][0]+1);
 	StToSzInPlace(sz);
+	#endif
 }
 
 

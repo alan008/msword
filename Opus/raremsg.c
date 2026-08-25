@@ -148,6 +148,12 @@ extern int              vcInMessageBox;
 extern int              vfSmallFrameEMS;
 extern int              vfUrgentAlloc;
 extern PVS		vpvs;
+#ifdef OPUS_X64
+extern HWND             vhwndWin95Toolbar;
+extern int              OpusWin95ChromeActive(void);
+extern int              OpusWin95ToolbarHeight(void);
+extern void             OpusSizeWin95Toolbar(HWND);
+#endif
 extern int FAR pascal LbcCmpLbox();
 extern WORD				wmWinHelp;
 #ifdef WIN23
@@ -227,11 +233,15 @@ int n1, n2;
 
 
 /* %%Function:AppWndProcRare %%Owner:chic */
+#ifdef OPUS_X64
+LRESULT AppWndProcRare(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+#else
 long AppWndProcRare(hwnd, message, wParam, lParam)
 HWND hwnd;
 int message;
 WORD wParam;
 LONG lParam;
+#endif
 {
 	HDLG hdlg;
 	LPPOINT rgpt;
@@ -328,7 +338,11 @@ LONG lParam;
 		EnsureFocusInPane();
 
 		if (vfRecording && fRecordMove)
+#ifdef OPUS_X64
+			RecordAppMove((short) LOWORD(lParam), (short) HIWORD(lParam));
+#else
 			RecordAppMove(LOWORD(lParam), HIWORD(lParam));
+#endif
 		fRecordMove = fFalse;
 
 defproc:    
@@ -449,7 +463,11 @@ defproc:
             InvalidateRect(wParam, (LPRECT) NULL, fTrue);
             break;
             }
+#ifdef OPUS_X64
+		PaintClipboard((HWND) wParam, (HANDLE) lParam);
+#else
 		PaintClipboard( wParam, LOWORD(lParam) );
+#endif
 		break;
 
 	case WM_VSCROLLCLIPBOARD:
@@ -461,7 +479,7 @@ defproc:
 	    if (vrf.fInDisplayFli)
             break;
 
-		VscrollClipboard( wParam, LOWORD(lParam), HIWORD(lParam) );
+		VScrollClipboard( wParam, LOWORD(lParam), HIWORD(lParam) );
 		break;
 
 	case WM_HSCROLLCLIPBOARD:
@@ -473,7 +491,7 @@ defproc:
 	    if (vrf.fInDisplayFli)
             break;
 
-		HscrollClipboard( wParam, LOWORD(lParam), HIWORD(lParam) );
+		HScrollClipboard( wParam, LOWORD(lParam), HIWORD(lParam) );
 		break;
 
 	case WM_SIZECLIPBOARD:
@@ -484,7 +502,11 @@ defproc:
 	    if (vrf.fInDisplayFli)
 		    break;
 
+#ifdef OPUS_X64
+		SizeClipboard((HWND) wParam, (HANDLE) lParam);
+#else
 		SizeClipboard( wParam, LOWORD(lParam) );
+#endif
 		break;
 
 	case WM_ASKCBFORMATNAME:
@@ -567,11 +589,15 @@ FCancelClose()
 /*  NOTE: Messages bound for this WndProc are filtered in wprocn.asm */
 
 /* %%Function:DeskTopWndProc %%Owner:chic */
+#ifdef OPUS_X64
+LRESULT CALLBACK DeskTopWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+#else
 EXPORT long FAR PASCAL DeskTopWndProc(hwnd, message, wParam, lParam)
 HWND      hwnd;
 unsigned  message;
 WORD      wParam;
 LONG      lParam;
+#endif
 {
 	Assert (message == WM_SIZE);
 	/* no effect to the doc windows inside except if vpref.fZoomMwd */
@@ -791,7 +817,7 @@ extern KMP ** hkmpCur;
 extern KMP ** hkmpBase;
 extern MSG vmsgLast;
 extern struct WWD ** hwwdCur;
-extern vgrfMenukeysAreDirty;
+extern vgrfMenuKeysAreDirty;
 
 extern KME vkme;
 
@@ -960,7 +986,11 @@ KMP ** hkmp;
 
 
 
+#ifdef OPUS_X64
+#define ihwndMax 7
+#else
 #define ihwndMax 6
+#endif
 
 /* A P P  S I Z E */
 /* handles WM_SIZE message for App window */
@@ -991,6 +1021,11 @@ BOOL fShrink;
 
 	if (vhwndAppIconBar != NULL)
 		rghwnd[ihwnd++] = vhwndAppIconBar;
+
+#ifdef OPUS_X64
+	if (OpusWin95ChromeActive())
+		rghwnd[ihwnd++] = vhwndWin95Toolbar;
+#endif
 
 	if (vhwndPgPrvw != NULL)
 		rghwnd[ihwnd++] = vhwndPgPrvw;
@@ -1024,16 +1059,27 @@ BOOL fShrink;
 			}
 		else  if (hwnd == vhwndRibbon || hwnd == vhwndAppIconBar)
 			{
+#ifdef OPUS_X64
+			if (hwnd == vhwndRibbon && OpusWin95ChromeActive())
+				ShowWindow(hwnd, SW_HIDE);
+			else
+#endif
+				{
 /* NOTE: height of ribbon and macro iconbar are the same - dypRibbon
 but outline and header iconbar should be dypIconBar */
-			Assert( vsci.dypRibbon );
-			GetClientRect( vhwndApp, (LPRECT) &rc );
-			rc.ypTop -= vsci.dxpBorder;
-			rc.xpLeft -= vsci.dxpBorder;
-			rc.xpRight += vsci.dxpBorder;
-			rc.ypBottom = rc.ypTop + vsci.dypRibbon;
-			MoveWindowRc( hwnd, &rc, fTrue );
+				Assert( vsci.dypRibbon );
+				GetClientRect( vhwndApp, (LPRECT) &rc );
+				rc.ypTop -= vsci.dxpBorder;
+				rc.xpLeft -= vsci.dxpBorder;
+				rc.xpRight += vsci.dxpBorder;
+				rc.ypBottom = rc.ypTop + vsci.dypRibbon;
+				MoveWindowRc( hwnd, &rc, fTrue );
+				}
 			}
+#ifdef OPUS_X64
+		else if (hwnd == vhwndWin95Toolbar)
+			OpusSizeWin95Toolbar(vhwndApp);
+#endif
 		else  if (hwnd == vhwndPgPrvw)
 			{
 			GetClientRect(vhwndApp, (LPRECT) &rc);
@@ -1069,11 +1115,24 @@ struct RC *prc;
 		}
 	if (vhwndRibbon || vhwndAppIconBar != NULL)
 		{
+#ifdef OPUS_X64
+		if (OpusWin95ChromeActive())
+			goto LWin95Toolbar;
+#endif
 /* NOTE: height of ribbon and macro iconbar are the same - dypRibbon
 but outline and header iconbar should be dypIconBar */
 		Assert( vsci.dypRibbon );
 		prc->ypTop += vsci.dypRibbon - vsci.dypBorder;
 		}
+#ifdef OPUS_X64
+LWin95Toolbar:
+	if (OpusWin95ChromeActive())
+		{
+		int dypWin95Toolbar = OpusWin95ToolbarHeight();
+		if (dypWin95Toolbar > 0)
+			prc->ypTop += dypWin95Toolbar - vsci.dypBorder;
+		}
+#endif
 }
 
 

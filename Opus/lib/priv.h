@@ -100,7 +100,10 @@ struct EV
 				int w;			/* elvInt */
 				struct	{		/* elvSd */
 					SD sd;
-					BOOL fFree;
+					/* The ownership flag is the packed EV::fFree bit above.
+					 * Old Microsoft C accepted this duplicate anonymous
+					 * member name; modern MSVC correctly rejects it. */
+					BOOL fFreeSd;
 					char **hst;		/* temp */
 					};
 				RL rl;		/* record locator */
@@ -245,8 +248,12 @@ struct ELLD
 									helgdGlobal)))\
 				->var)
 
+#ifdef OPUS_X64
+#define HpeliOfHeli(heli) ((ELI huge *)*(void **)(heli))
+#else
 #define HpeliOfHeli(heli)	((ELI huge *)HpOfSbIb(sbTds,		\
 								*HpOfSbIb(sbTds, (heli))))
+#endif
 #define HpeliFirst()	HpeliOfHeli(ElGlobal(heliFirst))
 #define PelcrCur()	((struct ELCR *)(Global(rgchBuf) + Global(ibElcrCur)))
 

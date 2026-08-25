@@ -108,24 +108,49 @@ extern struct PRI 	vpri;
 #define iAppMax		2
 
 
-csconst char csrgstApp [] [] = 
+#ifdef OPUS_X64
+csconst char csrgstApp [][13] =
+{
+	"\013CLIPBRD.EXE",
+	"\013CONTROL.EXE"
+};
+#else
+csconst char csrgstApp [] [] =
 {
 	StKey("CLIPBRD.EXE",ClipbrdFileDef),
 			StKey("CONTROL.EXE",CtrlFileDef)
 };
+#endif
 
 #ifdef INTL
+#ifdef OPUS_X64
+csconst char csrgstUSApp [][13] =
+{
+	"\013CLIPBRD.EXE",
+	"\013CONTROL.EXE"
+};
+#else
 csconst char csrgstUSApp [] [] =
 {
 	St("CLIPBRD.EXE"),
 			St("CONTROL.EXE")
 };
+#endif
 #endif /* INTL */
 
 
 /* These strings are the Module and Class names of the apps in csrgstApp */
 #define istAppInfoClipbrd 0
 #define istAppInfoControl 2
+#ifdef OPUS_X64
+csconst char csrgstAppInfo[][11] =
+{
+	"\007CLIPBRD",
+	"\011CLIPBOARD",
+	"\007CONTROL",
+	"\010CTLPANEL"
+};
+#else
 csconst char csrgstAppInfo[][] =
 {
 	St("CLIPBRD"),
@@ -133,6 +158,7 @@ csconst char csrgstAppInfo[][] =
 			St("CONTROL"),
 			St("CTLPANEL")
 };
+#endif
 
 
 #define ichMaxApp 16

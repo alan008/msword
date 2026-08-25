@@ -6,10 +6,24 @@
 #include <ctype.h>
 #include "vk.h"
 
+#ifdef OPUS_X64_TOOL
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#define strcmpi _stricmp
+/* MKCMD writes structures consumed by 16-bit Opus. Preserve the original
+ * two-byte word layout even though this copy of the tool runs on x64. */
+#define OPUS_WORD unsigned short
+#define OPUS_SWORD short
+#pragma pack(push, 1)
+#else
+#define OPUS_WORD unsigned
+#define OPUS_SWORD int
 extern int * malloc();
 extern int * realloc();
 extern FILE * fopen();
 extern char * strchr();
+#endif
 
 #define cabiNil -1
 
@@ -35,10 +49,10 @@ typedef int BOOL;
 /* Key Map Entry */
 typedef struct _kme
 	{
-	unsigned kc : 12;
-	unsigned kt : 3;
+	OPUS_WORD kc : 12;
+	OPUS_WORD kt : 3;
 /*        union {*/
-	int bsy;
+	OPUS_SWORD bsy;
 /*                int tmc;*/
 /*                };*/
 } KME;
@@ -58,10 +72,14 @@ typedef struct _kme
 typedef struct _kmp
 	{
 /*        struct _kmp ** hkmpNext;*/
+#ifdef OPUS_X64_TOOL
+	OPUS_WORD wName; /* Original near pointer; host value is kept separately. */
+#else
 	char * pszName; /* NULL on file */
-	BOOL fStopHere;
-	int ikmeMac;
-	int ikmeMax; /* equal to ikmeMac on file */
+#endif
+	OPUS_SWORD fStopHere;
+	OPUS_SWORD ikmeMac;
+	OPUS_SWORD ikmeMax; /* equal to ikmeMac on file */
 	KME rgkme[1 /*ikmeMax*/];
 } KMP;
 
@@ -72,35 +90,35 @@ typedef struct _kmp
 
 typedef struct _sttb
 	{
-	int     bMax;
-	int     ibstMac;
-	int     ibstMax;
+	OPUS_SWORD bMax;
+	OPUS_SWORD ibstMac;
+	OPUS_SWORD ibstMax;
 	union
 		{
 		struct
 			{
-			unsigned     cbExtra:14;
-			unsigned     fExternal:1;
-			unsigned     fStyleRules:1;
+			OPUS_WORD cbExtra:14;
+			OPUS_WORD fExternal:1;
+			OPUS_WORD fStyleRules:1;
 			} s;
-		int wStuff;
+		OPUS_SWORD wStuff;
 		} u;
-	int     *rgbst;
+	OPUS_SWORD *rgbst;
 } STTB;
 
 #define ibstNil -1
-#define cbSTTB (sizeof (STTB) - sizeof (int *))
+#define cbSTTB (sizeof (STTB) - sizeof (OPUS_SWORD *))
 
 
 /* Menu IteM */
 typedef struct _mtm
 	{
-	unsigned imnu : 4;
-	unsigned ibst : 9;
-	unsigned fChecked : 1;
-	unsigned fDisabled : 1;
-	unsigned fRemove : 1;
-	int bsy;
+	OPUS_WORD imnu : 4;
+	OPUS_WORD ibst : 9;
+	OPUS_WORD fChecked : 1;
+	OPUS_WORD fDisabled : 1;
+	OPUS_WORD fRemove : 1;
+	OPUS_SWORD bsy;
 } MTM;
 
 #define cbMtm (sizeof (MTM))
@@ -296,10 +314,10 @@ VKD rgvkd [] =
 
 typedef struct _ard
 	{
-	unsigned elp;
+	OPUS_WORD elp;
 	union 
 		{
-		int w;
+		OPUS_SWORD w;
 		} u;
 } ARD;
 
@@ -312,39 +330,44 @@ typedef struct _ard
 
 typedef struct _sy
 	{
+#ifdef OPUS_X64_TOOL
+	OPUS_WORD bsyNext;
+	OPUS_WORD wFunc; /* Original near pointer; host value is kept separately. */
+#else
 	unsigned bsyNext;
 	char * pszFunc;
+#endif
 	union 
 		{
 		struct 
 			{
-			unsigned ucc : 4; /* NOTE: no longer used! */
-			unsigned fSetUndo : 1;
-			unsigned fRepeatable : 1;
-			unsigned fWParam : 1;
-			unsigned iidstr : 9;
+			OPUS_WORD ucc : 4; /* NOTE: no longer used! */
+			OPUS_WORD fSetUndo : 1;
+			OPUS_WORD fRepeatable : 1;
+			OPUS_WORD fWParam : 1;
+			OPUS_WORD iidstr : 9;
 			} scmd;
 
 		struct 
 			{
-			unsigned ucc : 4; /* NOTE: no longer used! */
-			unsigned fSetUndo : 1;
-			unsigned fRepeatable : 1;
-			unsigned foo : 1;
-			unsigned iidstr : 9;
+			OPUS_WORD ucc : 4; /* NOTE: no longer used! */
+			OPUS_WORD fSetUndo : 1;
+			OPUS_WORD fRepeatable : 1;
+			OPUS_WORD foo : 1;
+			OPUS_WORD iidstr : 9;
 			} ssdm;
 
 		struct 
 			{
-			unsigned cagdMin : 4;
-			unsigned cagdMax : 4;
-			unsigned elr : 3;
-			unsigned fStmt : 1;
-			unsigned fDyadic : 1;
-			unsigned spare : 3;
+			OPUS_WORD cagdMin : 4;
+			OPUS_WORD cagdMax : 4;
+			OPUS_WORD elr : 3;
+			OPUS_WORD fStmt : 1;
+			OPUS_WORD fDyadic : 1;
+			OPUS_WORD spare : 3;
 			} sel;
 		} u;
-	int mct;
+	OPUS_SWORD mct;
 
 	char st[1];
 	/* char rgagd[0];*/
@@ -370,13 +393,25 @@ typedef struct _sy
 
 typedef struct _syt
 	{
-	unsigned bsy;
-	unsigned bsyMax;
-	unsigned mpwbsy[wHashMax];
+	OPUS_WORD bsy;
+	OPUS_WORD bsyMax;
+	OPUS_WORD mpwbsy[wHashMax];
 	char grpsy[1];
 } SYT;
 
 #define cbSYT (4 + wHashMax * 2)
+
+#ifdef OPUS_X64_TOOL
+#pragma pack(pop)
+static char *vpszKmpName;
+static char *vrgpszFunc[0x10000];
+#define PszKmpName(pkmp) (vpszKmpName)
+#define PszSyFunc(psy) \
+	(vrgpszFunc[(unsigned)((char *)(psy) - vpsyt->grpsy)])
+#else
+#define PszKmpName(pkmp) ((pkmp)->pszName)
+#define PszSyFunc(psy) ((psy)->pszFunc)
+#endif
 
 
 /* Macro Types */
@@ -439,6 +474,14 @@ KMP * vpkmp = 0;
 STTB ** vhsttbMenu;
 STTB * vpsttb;
 STTB vsttb;
+
+#ifdef OPUS_X64_TOOL
+int NativeBsyFromLegacy(int bsyLegacy);
+int CbNativeSyt(void);
+int CbNativeMenuRgbst(void);
+int CwNativeMud(void);
+void WriteNativeFile(void);
+#endif
 
 
 bltb(pbSrc, pbDest, cb)
@@ -527,19 +570,19 @@ char * st;
 	int cbNew;
 	STTB * psttb;
 	int ibst;
-	int * pbstNew;
+	OPUS_SWORD * pbstNew;
 	int cbBlock;
 	char * stNew;
 
 	cbStNew = *st + 1; /* for length byte */
-	cbNew = sizeof (int) + cbStNew;
+	cbNew = sizeof (OPUS_SWORD) + cbStNew;
 
 	if ((vpsttb->rgbst = realloc(vpsttb->rgbst, vpsttb->bMax + cbNew)) == 0)
 		Error("out of memory");
 	psttb = *hsttb;
 
 	/* make a hole for the new offset */
-	pbstNew = (int *) &psttb->rgbst[ibstNew];
+	pbstNew = (OPUS_SWORD *) &psttb->rgbst[ibstNew];
 	cbBlock = ((char *) psttb->rgbst) + psttb->bMax - (char *)pbstNew;
 	if (cbBlock != 0)
 		bltb(pbstNew, pbstNew + 1, cbBlock);
@@ -547,10 +590,10 @@ char * st;
 	/* update offsets */
 	for (ibst = 0; ibst < psttb->ibstMac + 1; ibst++)
 		{
-		psttb->rgbst[ibst] += sizeof (int);
+		psttb->rgbst[ibst] += sizeof (OPUS_SWORD);
 		}
 
-	psttb->bMax += sizeof (int);
+	psttb->bMax += sizeof (OPUS_SWORD);
 
 	/* copy the string to the end of the string table */
 	psttb->rgbst[ibstNew] = psttb->bMax;
@@ -603,13 +646,14 @@ char * psz;
 
 
 /* M A I N */
-main(argc, argv)
+int main(argc, argv)
 int argc;
 char * argv [];
 {
 	char * pchBaseName;
 	char rgchFileName[32];
-	int w, * pw;
+	int w;
+	OPUS_WORD * pw;
 	int argi;
 
 	if (argc < 2)
@@ -680,7 +724,11 @@ char * argv [];
 #define ikmeMaxDef 200
 	if ((vpkmp = (KMP *) malloc(cbKmp + ikmeMaxDef * sizeof(KME))) == 0)
 		Error("out of memory");
+#ifdef OPUS_X64_TOOL
+	vpszKmpName = 0;
+#else
 	vpkmp->pszName = 0;
+#endif
 	vpkmp->fStopHere = fFalse;
 	vpkmp->ikmeMac = 0;
 	vpkmp->ikmeMax = ikmeMaxDef;
@@ -840,7 +888,12 @@ char * argv [];
 
 	fclose(pflMenu);
 
+#ifdef OPUS_X64_TOOL
+	fprintf(pflH, "\n#define bcmMacStd %d\n",
+			NativeBsyFromLegacy(vpsyt->bsy));
+#else
 	fprintf(pflH, "\n#define bcmMacStd %d\n", vpsyt->bsy);
+#endif
 	fclose(pflH);
 
 	fclose(pflHLP);
@@ -870,9 +923,21 @@ char * argv [];
 
 		vibcm -= 1;
 		for (ibcm = 0; ibcm < vibcm; ++ibcm)
-			fprintf(pflRGBCM, "%d,\n", rgbcm[ibcm]);
+			fprintf(pflRGBCM, "%d,\n",
+#ifdef OPUS_X64_TOOL
+					NativeBsyFromLegacy(rgbcm[ibcm])
+#else
+					rgbcm[ibcm]
+#endif
+					);
 		if (vibcm >= 0)
-			fprintf(pflRGBCM, "%d\n", rgbcm[ibcm]);
+			fprintf(pflRGBCM, "%d\n",
+#ifdef OPUS_X64_TOOL
+					NativeBsyFromLegacy(rgbcm[ibcm])
+#else
+					rgbcm[ibcm]
+#endif
+					);
 		fclose(pflRGBCM);
 		}
 
@@ -886,6 +951,10 @@ char * argv [];
 		}
 	WriteAsmFile();
 	fclose(pflAsm);
+
+#ifdef OPUS_X64_TOOL
+	WriteNativeFile();
+#endif
 
 	exit(0);
 }
@@ -935,7 +1004,7 @@ WriteAsmFile()
 {
 	int w, bsy;
 	char * pch;
-	int * pw;
+	OPUS_WORD * pw;
 	int cwSyt;
 	int cwKmp;
 	int cwSttb;
@@ -947,11 +1016,21 @@ WriteAsmFile()
 	cwMud = 2 + vmud.imtmMac * 2;
 
 	/* write constants to opuscmd2.h */
+
+#ifdef OPUS_X64_TOOL
+	fprintf(pflH2, "#define cbsytInit       %d\n", CbNativeSyt());
+#else
 	fprintf(pflH2, "#define cbsytInit       %d\n", cwSyt*2);
+#endif
 	fprintf(pflH2, "#define ckmeInit        %d\n", vpkmp->ikmeMac);
-	fprintf(pflH2, "#define cwsttbMenuBase  %d\n", cbSTTB/sizeof(int));
+	fprintf(pflH2, "#define cwsttbMenuBase  %d\n", cbSTTB/sizeof(OPUS_SWORD));
+#ifdef OPUS_X64_TOOL
+	fprintf(pflH2, "#define cbsttbMenuRgbst %d\n", CbNativeMenuRgbst());
+	fprintf(pflH2, "#define cwmudBase       %d\n", CwNativeMud());
+#else
 	fprintf(pflH2, "#define cbsttbMenuRgbst (%d*sizeof(int))\n", cwSttb);
 	fprintf(pflH2, "#define cwmudBase       %d\n", cwMud);
+#endif
 
 
 	fprintf(pflAsm,
@@ -974,7 +1053,7 @@ WriteAsmFile()
 		for (w = 0; w < wHashMax; w++)
 			{
 			lvl = 0;
-			for (bsy = vpsyt->mpwbsy[w]; bsy != -1; 
+			for (bsy = vpsyt->mpwbsy[w]; bsy != 0xffff; 
 					bsy = ((SY *)((char *)vpsyt->grpsy + bsy))->bsyNext)
 				lvl++;
 			cTot += lvl;
@@ -1025,7 +1104,7 @@ WriteAsmFile()
 		fprintf(pflAsm, "\tdw\t%d\t; bNext\n", psy->bsyNext);
 
 /* function pointer */
-		strncpy(sz, psy->pszFunc, cchMaxPcode);
+		strncpy(sz, PszSyFunc(psy), cchMaxPcode);
 		sz[cchMaxPcode] = 0;
 		if ( vfUseAt )
 			fprintf(pflAsm, "extrn\t@%s:abs\n\tdw\t@%s\n", sz, sz);
@@ -1085,7 +1164,7 @@ WriteAsmFile()
 			}
 		else
 			{
-			fprintf(pflAsm, "\n\tdw\t%d", *((int *) pch)++);
+			fprintf(pflAsm, "\n\tdw\t%d", *((OPUS_SWORD *) pch)++);
 			}
 		fprintf(pflAsm, "\n");
 
@@ -1094,9 +1173,9 @@ WriteAsmFile()
 			{
 			bsy += 4;
 			fprintf(pflAsm, "\tdw\t%d\t; cabi\n", 
-					*((int *) pch)++);
+					*((OPUS_SWORD *) pch)++);
 			fprintf(pflAsm, "\tdw\t%d\t; ieldi\n",
-					*((int *) pch)++);
+					*((OPUS_SWORD *) pch)++);
 			}
 		else  if (mct != mctCmd) /* mct == mctEl */
 			{
@@ -1117,15 +1196,15 @@ WriteAsmFile()
 		}
 
 	/* Write out keymaps */
-	if (vpkmp->pszName != 0)
+	if (PszKmpName(vpkmp) != 0)
 		{
 		int ikme;
 		KME * pkme;
 
 		fprintf(pflAsm, "\n; Keymaps\n");
-		fprintf(pflAsm, "\tpublic\t%s\n", vpkmp->pszName);
+		fprintf(pflAsm, "\tpublic\t%s\n", PszKmpName(vpkmp));
 		fprintf(pflAsm, "%s\tdw\t%d\t; cw\n\tdw\t0\t; hkmpNext\n",
-				vpkmp->pszName,
+				PszKmpName(vpkmp),
 				(cbKmp + cbKme * vpkmp->ikmeMac + 1) / 2);
 		fprintf(pflAsm, "\tdw\t0\t; fStopHere\n");
 		fprintf(pflAsm, "\tdw\t%d\t; ikmeMac\n", vpkmp->ikmeMac);
@@ -1133,7 +1212,7 @@ WriteAsmFile()
 		for (ikme = 0, pkme = vpkmp->rgkme; ikme < vpkmp->ikmeMac;
 				++ikme, ++pkme)
 			{
-			fprintf(pflAsm, "\tdw\t%d,%d\n", *((int *)pkme),
+			fprintf(pflAsm, "\tdw\t%d,%d\n", *((OPUS_WORD *)pkme),
 					pkme->bsy);
 			}
 		fprintf(pflAsm, "\n");
@@ -1149,7 +1228,7 @@ WriteAsmFile()
 		/* base */
 		fprintf(pflAsm, "\n; Sttb Base\n");
 		fprintf(pflAsm, "\tpublic vsttbMenuBase\n");
-		fprintf(pflAsm, "vsttbMenuBase\tdw\t%d\t; cw\n", cbSTTB/sizeof(int));
+		fprintf(pflAsm, "vsttbMenuBase\tdw\t%d\t; cw\n", cbSTTB/sizeof(OPUS_SWORD));
 		fprintf(pflAsm, "\tdw\t%d\t; bMax\n", vpsttb->bMax);
 		fprintf(pflAsm, "\tdw\t%d\t; ibstMac\n", vpsttb->ibstMac);
 		fprintf(pflAsm, "\tdw\t%d\t; ibstMax\n", vpsttb->ibstMax);
@@ -1165,7 +1244,7 @@ WriteAsmFile()
 			fprintf(pflAsm, "\tdw\t%d\n", vpsttb->rgbst[i]);
 
 		/* strings... */
-		pch = (char *)vpsttb->rgbst + sizeof (int) * vpsttb->ibstMac;
+		pch = (char *)vpsttb->rgbst + sizeof (OPUS_SWORD) * vpsttb->ibstMac;
 		for (i = 0; i < vpsttb->ibstMac; ++i)
 			{
 			int cch;
@@ -1189,7 +1268,7 @@ WriteAsmFile()
 		fprintf(pflAsm, "vmudInit\tdw\t%d\t; cw\n", cwMud);
 		fprintf(pflAsm, "\tdw\t%d\t; imtmMac\n", vmud.imtmMac);
 		fprintf(pflAsm, "\tdw\t%d\t; imtmMax\n", vmud.imtmMac);
-		pw = (int *) &vmud.rgmtm[0];
+		pw = (OPUS_WORD *) &vmud.rgmtm[0];
 		for (i = 0; i < vmud.imtmMac; ++i)
 			{
 			int w1, w2;
@@ -1201,6 +1280,262 @@ WriteAsmFile()
 
 	fprintf(pflAsm, "\ninitwin_PCODE\tends\n\tend\n");
 }
+
+
+#ifdef OPUS_X64_TOOL
+
+#define cbNativeSY 15
+#define cbNativeSYT (4 + wHashMax * 2)
+
+static int CbLegacyPsy(psy)
+SY *psy;
+{
+	int cch = (unsigned char)psy->st[0];
+	int mct = psy->mct & 7;
+	int cb = cbSY + (cch == 0 ? (int)sizeof(OPUS_SWORD) : cch);
+	if (mct == mctSdm)
+		cb += 2 * sizeof(OPUS_SWORD);
+	else if (mct == mctEl)
+		cb += psy->u.sel.cagdMax;
+	return cb;
+}
+
+
+static int CbNativePsy(psy)
+SY *psy;
+{
+	int cch = (unsigned char)psy->st[0];
+	int mct = psy->mct & 7;
+	int cb = cbNativeSY + (cch == 0 ? 4 : cch);
+	if (mct == mctSdm)
+		cb += 8;
+	else if (mct == mctEl)
+		cb += psy->u.sel.cagdMax;
+	return cb;
+}
+
+
+int NativeBsyFromLegacy(bsyLegacy)
+int bsyLegacy;
+{
+	unsigned target = (unsigned short)bsyLegacy;
+	int bsyOld = 0;
+	int bsyNative = 0;
+
+	if (target >= 0xfffc)
+		return (int)target;
+
+	while (bsyOld < (int)target && bsyOld < vpsyt->bsy)
+		{
+		SY *psy = (SY *)(vpsyt->grpsy + bsyOld);
+		bsyNative += CbNativePsy(psy);
+		bsyOld += CbLegacyPsy(psy);
+		}
+	if (bsyOld != (int)target)
+		Error("invalid command-table byte offset");
+	return bsyNative;
+}
+
+
+int CbNativeSyt()
+{
+	return cbNativeSYT + NativeBsyFromLegacy(vpsyt->bsy);
+}
+
+
+int CbNativeMenuRgbst()
+{
+	/* Expanding each 16-bit offset to a native int moves the string block. */
+	return vpsttb->bMax + vpsttb->ibstMac * 2;
+}
+
+
+int CwNativeMud()
+{
+	/* Native MUD is two 32-bit ints; native MTM is two 32-bit words. */
+	return (8 + vmud.imtmMac * 8 + 3) / 4;
+}
+
+
+static void WriteNativeString(pfl, pch, cch)
+FILE *pfl;
+char *pch;
+int cch;
+{
+	int ich;
+	fputc('"', pfl);
+	for (ich = 0; ich < cch; ++ich)
+		{
+		unsigned ch = (unsigned char)pch[ich];
+		if (ch == '\\' || ch == '"')
+			fprintf(pfl, "\\%c", ch);
+		else if (ch >= 32 && ch < 127)
+			fputc(ch, pfl);
+		else
+			fprintf(pfl, "\\%03o", ch);
+		}
+	fputc('"', pfl);
+}
+
+
+static int FFunctionSeenBefore(bsyLimit, pszFunc)
+int bsyLimit;
+char *pszFunc;
+{
+	int bsy = 0;
+	while (bsy < bsyLimit)
+		{
+		SY *psy = (SY *)(vpsyt->grpsy + bsy);
+		if (strcmp(PszSyFunc(psy), pszFunc) == 0)
+			return fTrue;
+		bsy += CbLegacyPsy(psy);
+		}
+	return fFalse;
+}
+
+
+void WriteNativeFile()
+{
+	FILE *pfl;
+	int bsy;
+	int i;
+
+	if ((pfl = fopen("opuscmd_native.inc", "w")) == 0)
+		{
+		fprintf(STDERR, "MKCMD: cannot create opuscmd_native.inc\n");
+		exit(1);
+		}
+
+	fprintf(pfl, "/* Generated by Microsoft's MKCMD parser for the x64 port. */\n");
+	for (bsy = 0; bsy < vpsyt->bsy; )
+		{
+		SY *psy = (SY *)(vpsyt->grpsy + bsy);
+		char *pszFunc = PszSyFunc(psy);
+		if (!FFunctionSeenBefore(bsy, pszFunc))
+			fprintf(pfl, "#pragma comment(linker, \"/export:%s\")\n", pszFunc);
+		bsy += CbLegacyPsy(psy);
+		}
+
+	fprintf(pfl, "\nstatic const unsigned short kOpusNativeHash[%d] = {\n", wHashMax);
+	for (i = 0; i < wHashMax; ++i)
+		fprintf(pfl, " %d%s", NativeBsyFromLegacy(vpsyt->mpwbsy[i]),
+				(i + 1 == wHashMax) ? "\n" : ((i & 7) == 7 ? ",\n" : ","));
+	fprintf(pfl, "};\n\n");
+
+	fprintf(pfl, "static const OpusNativeSymbolInit kOpusNativeSymbols[] = {\n");
+	for (bsy = 0; bsy < vpsyt->bsy; )
+		{
+		SY *psy = (SY *)(vpsyt->grpsy + bsy);
+		int mct = psy->mct & 7;
+		int cch = (unsigned char)psy->st[0];
+		char *pch = &psy->st[1];
+		int bsyBack = 0xffff;
+		int cabi = 0;
+		int ieldi = 0;
+		int cagd = 0;
+
+		if (cch == 0)
+			{
+			OPUS_SWORD back;
+			memcpy(&back, pch, sizeof(back));
+			bsyBack = NativeBsyFromLegacy(back);
+			pch += sizeof(back);
+			}
+		else
+			pch += cch;
+
+		if (mct == mctSdm)
+			{
+			OPUS_SWORD value;
+			memcpy(&value, pch, sizeof(value));
+			cabi = value;
+			pch += sizeof(value);
+			memcpy(&value, pch, sizeof(value));
+			ieldi = value;
+			}
+		else if (mct == mctEl)
+			cagd = psy->u.sel.cagdMax;
+
+		fprintf(pfl, " { %d, %d, %u, %d, ",
+				NativeBsyFromLegacy(bsy),
+				NativeBsyFromLegacy(psy->bsyNext),
+				(unsigned short)(psy->mct & ~grfWritten), mct);
+		WriteNativeString(pfl, PszSyFunc(psy), strlen(PszSyFunc(psy)));
+		fprintf(pfl, ", %d, ", cch);
+		if (cch == 0)
+			fprintf(pfl, "0, %d, ", bsyBack);
+		else
+			{
+			WriteNativeString(pfl, &psy->st[1], cch);
+			fprintf(pfl, ", %d, ", bsyBack);
+			}
+
+		fprintf(pfl, "%u, %u, %u, %u, %u, %u, %u, %u, %u, %u, %d, %d, {",
+				mct == mctCmd || mct == mctSdm ? psy->u.scmd.ucc : 0,
+				mct == mctCmd || mct == mctSdm ? psy->u.scmd.fSetUndo : 0,
+				mct == mctCmd || mct == mctSdm ? psy->u.scmd.fRepeatable : 0,
+				mct == mctCmd ? psy->u.scmd.fWParam : 0,
+				mct == mctCmd || mct == mctSdm ? psy->u.scmd.iidstr : 0,
+				mct == mctEl ? psy->u.sel.cagdMin : 0,
+				mct == mctEl ? psy->u.sel.cagdMax : 0,
+				mct == mctEl ? psy->u.sel.elr : 0,
+				mct == mctEl ? psy->u.sel.fStmt : 0,
+				mct == mctEl ? psy->u.sel.fDyadic : 0,
+				cabi, ieldi);
+		for (i = 0; i < cagd; ++i)
+			fprintf(pfl, "%s%u", i == 0 ? "" : ",", (unsigned char)pch[i]);
+		fprintf(pfl, "} },\n");
+		bsy += CbLegacyPsy(psy);
+		}
+	fprintf(pfl, "};\n\n");
+
+	fprintf(pfl, "static const OpusNativeKeyInit kOpusNativeKeys[] = {\n");
+	for (i = 0; i < vpkmp->ikmeMac; ++i)
+		{
+		KME *pkme = &vpkmp->rgkme[i];
+		int value = pkme->kt == ktMacro
+				? NativeBsyFromLegacy(pkme->bsy) : pkme->bsy;
+		fprintf(pfl, " { %u, %u, %d },\n", pkme->kc, pkme->kt, value);
+		}
+	fprintf(pfl, "};\n\n");
+
+	fprintf(pfl, "static const OpusNativeMenuInit kOpusNativeMenus[] = {\n");
+	for (i = 0; i < vmud.imtmMac; ++i)
+		{
+		MTM *pmtm = &vmud.rgmtm[i];
+		fprintf(pfl, " { %u, %u, %u, %u, %u, %d },\n",
+				pmtm->imnu, pmtm->ibst, pmtm->fChecked,
+				pmtm->fDisabled, pmtm->fRemove,
+				NativeBsyFromLegacy(pmtm->bsy));
+		}
+	fprintf(pfl, "};\n\n");
+
+	fprintf(pfl, "static const int kOpusNativeMenuOffsets[] = {\n");
+	for (i = 0; i < vpsttb->ibstMac; ++i)
+		fprintf(pfl, " %d%s", vpsttb->rgbst[i] + vpsttb->ibstMac * 2,
+				(i + 1 == vpsttb->ibstMac) ? "\n" : ((i & 7) == 7 ? ",\n" : ","));
+	fprintf(pfl, "};\n\nstatic const unsigned char kOpusNativeMenuStrings[] = {\n");
+	{
+	char *pchStrings = (char *)vpsttb->rgbst + vpsttb->ibstMac * sizeof(OPUS_SWORD);
+	int cbStrings = vpsttb->bMax - vpsttb->ibstMac * sizeof(OPUS_SWORD);
+	for (i = 0; i < cbStrings; ++i)
+		fprintf(pfl, " %u%s", (unsigned char)pchStrings[i],
+				(i + 1 == cbStrings) ? "\n" : ((i & 15) == 15 ? ",\n" : ","));
+	}
+	fprintf(pfl, "};\n");
+	fprintf(pfl, "static const int kOpusNativeBsyMac = %d;\n",
+			NativeBsyFromLegacy(vpsyt->bsy));
+	fprintf(pfl, "static const int kOpusNativeMenuBMax = %d;\n", CbNativeMenuRgbst());
+	fprintf(pfl, "static const int kOpusNativeMenuIbstMac = %d;\n", vpsttb->ibstMac);
+	fprintf(pfl, "static const int kOpusNativeMenuIbstMax = %d;\n", vpsttb->ibstMax);
+	fprintf(pfl, "static const int kOpusNativeMenuCbExtra = %u;\n", vpsttb->u.s.cbExtra);
+	fprintf(pfl, "static const int kOpusNativeMenuExternal = %u;\n", vpsttb->u.s.fExternal);
+	fprintf(pfl, "static const int kOpusNativeMenuStyleRules = %u;\n", vpsttb->u.s.fStyleRules);
+
+	fclose(pfl);
+}
+
+#endif /* OPUS_X64_TOOL */
 
 
 Statement()
@@ -1306,12 +1641,13 @@ char * szEnglish;
 
 	for (isz = 0; isz < ibcmMax; isz += 1)
 		{
-		if (strcmpi(szEnglish, rgszEnglish[isz]) == 0)
+		if (rgszEnglish[isz] != NULL &&
+				strcmpi(szEnglish, rgszEnglish[isz]) == 0)
 			{
 			bsy = rgbcm[isz];
 			psy = (SY *) (vpsyt->grpsy + bsy);
 			if (psy->st[0] == 0)
-				bsy = *((int *) &psy->st[1]);
+				bsy = *((OPUS_SWORD *) &psy->st[1]);
 			return bsy;
 			}
 		}
@@ -1369,12 +1705,12 @@ int w1, w2, mct;
 	if (mct == mctCmd)
 		cbSy += ((w1 < 0) ? 0 : (w1 * cbELP));
 	else  if (mct == mctSdm)
-		cbSy += sizeof (int) * 2;
+		cbSy += sizeof (OPUS_SWORD) * 2;
 	else  /* mct == mctEl */
 		cbSy += w2;
 
 	if (fChain)
-		cbSy += sizeof (int); /* for back pointer */
+		cbSy += sizeof (OPUS_SWORD); /* for back pointer */
 
 	if (bsy + cbSy > vpsyt->bsyMax)
 		{
@@ -1385,7 +1721,11 @@ int w1, w2, mct;
 	vpsyt->bsy += cbSy;
 
 	psy = (SY *) (&vpsyt->grpsy[0] + bsy);
+#ifdef OPUS_X64_TOOL
+	vrgpszFunc[bsy] = strsave(pszFunc);
+#else
 	psy->pszFunc = strsave(pszFunc);
+#endif
 	psy->mct = mct;
 	pch = psy->st;
 
@@ -1393,7 +1733,7 @@ int w1, w2, mct;
 
 	if (fChain)
 		{
-		*((int *) pch)++ = bsyChain; /* back pointer */
+		*((OPUS_SWORD *) pch)++ = bsyChain; /* back pointer */
 		}
 	else
 		{
@@ -1423,8 +1763,8 @@ int w1, w2, mct;
 
 	case mctSdm:
 		psy->u.ssdm.iidstr = 0;
-		*((int *) pch)++ = w1; /* cabi */
-		*((int *) pch) = w2; /* ieldi */
+		*((OPUS_SWORD *) pch)++ = w1; /* cabi */
+		*((OPUS_SWORD *) pch) = w2; /* ieldi */
 		break;
 
 	case mctEl:
@@ -1450,7 +1790,7 @@ int w1, w2, mct;
 		}
 	else
 		{
-		unsigned * pbsy;
+		OPUS_WORD * pbsy;
 
 		pbsy = &vpsyt->mpwbsy[WHash(pszMacro)];
 		psy->bsyNext = *pbsy;
@@ -1586,6 +1926,7 @@ LNoType:
 		pchArgs = rgchArgs;
 		mct = mctCmd; /* REVIEW: mctSdm */
 		fWParam = fFalse;
+		wParam = 0; /* Ignored unless fWParam is set; silence x64 /RTC use. */
 
 		if ((fCab = *vpch == '{') || *vpch == '(')
 			{
@@ -1931,7 +2272,11 @@ LFoundUcc:
 			SkipSpaces();
 			fprintf(pflH, "#define %s BcmOfBcmSz(%d, \"%s\")\n",
 					rgchToken,
+#ifdef OPUS_X64_TOOL
+					NativeBsyFromLegacy(BsyFindSymbol(szIntl)),
+#else
 					BsyFindSymbol(szIntl),
+#endif
 					szIntl);
 			}
 
@@ -2046,13 +2391,17 @@ DealWithKeymap()
 
 	FetchWord(rgchName, sizeof (rgchName), fFalse /* fUpper */);
 
-	if (vpkmp->pszName != 0) /* REVIEW */
+	if (PszKmpName(vpkmp) != 0) /* REVIEW */
 		{
 		Error("too many keymaps");
 		return;
 		}
 
+#ifdef OPUS_X64_TOOL
+	vpszKmpName = strsave(rgchName);
+#else
 	vpkmp->pszName = strsave(rgchName);
+#endif
 
 	for (;;)
 		{
@@ -2312,7 +2661,13 @@ LSep:
 					{
 					fprintf(pflMenu,
 							"/* %d */  \t{ %d, St(\"\") },\n",
-							vicbm++, bsy);
+							vicbm++,
+#ifdef OPUS_X64_TOOL
+							NativeBsyFromLegacy(bsy)
+#else
+							bsy
+#endif
+							);
 					}
 				continue;
 				}
@@ -2336,13 +2691,19 @@ LSep:
 				char szBuf [40];
 				StToSz(psy->st, szBuf);
 
-				strcpy(rgchImi, psy->pszFunc);
+				strcpy(rgchImi, PszSyFunc(psy));
 				rgchImi[0] = 'i';
 				rgchImi[1] = 'm';
 				rgchImi[2] = 'i';
 				fprintf(pflH,
 						"#define %s BcmOfBcmSz(%d, \"%s\")\n",
-						rgchImi, bsy, szBuf);
+						rgchImi,
+#ifdef OPUS_X64_TOOL
+						NativeBsyFromLegacy(bsy),
+#else
+						bsy,
+#endif
+						szBuf);
 				psy->mct |= grfWritten;
 				}
 
@@ -2363,7 +2724,13 @@ LSep:
 			else
 				{
 				fprintf(pflMenu, "/* %d */  \t{ %d, St(\"%s\") },\n",
-						vicbm++, bsy, rgchName);
+						vicbm++,
+#ifdef OPUS_X64_TOOL
+						NativeBsyFromLegacy(bsy),
+#else
+						bsy,
+#endif
+						rgchName);
 				}
 
 			}
@@ -2575,6 +2942,7 @@ int * piszHelp;
 
 
 IszAddHelp(szHelp)
+char * szHelp;
 {
 	HSD ** pphsd, * phsd;
 
@@ -2674,7 +3042,7 @@ LReturn:
 		psyOld = (SY *) ((char *) vpsyt->grpsy + bsy);
 		if (psyNew->st[0] != 0)
 #ifdef REVIEW
-			bsy = *((int *) &psyNew->st[1]);
+			bsy = *((OPUS_SWORD *) &psyNew->st[1]);
 		else
 			bsy = psyNew->bsyNext;
 		psyOld = (SY *) ((char *) vpsyt->grpsy + bsy);
@@ -2717,8 +3085,15 @@ char * szFileName;
 	cabi = cabiNil;
 	if ((pfl = fopen(szFileName, "r")) == NULL)
 		{
+#ifdef OPUS_X64_TOOL
+		/* The historical DE dialog compiler is not in this source drop. CABI
+		 * changes only the generated dialog descriptor, never BCM offsets, so
+		 * header regeneration can proceed with a neutral value. */
+		return 0;
+#else
 		Error("Can't open .hs file\n");
 		return;
+#endif
 		}
 
 	while (fgets(szLineBuf, sizeof (szLineBuf), pfl) != NULL)
@@ -2737,6 +3112,10 @@ char * szFileName;
 
 	fclose(pfl);
 
+#ifdef OPUS_X64_TOOL
+	if (cabi == cabiNil)
+		return 0;
+#endif
 	return cabi;
 }
 

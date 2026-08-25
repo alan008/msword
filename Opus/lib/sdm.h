@@ -326,8 +326,14 @@ typedef struct _cabh
 
 // Iag macro - returns iag corresponding to field fld in application structure
 //	str. 
+#ifdef OPUS_X64
+#include <stddef.h>
+#define Iag(str, fld)	\
+	((WORD)(offsetof(str, fld) / sizeof(WORD) - cwCabMin))
+#else
 #define Iag(str, fld)	\
 	((WORD)((int)&(((str *)0)->fld) / sizeof(int) - cwCabMin))
+#endif
 
 // Macro to get void pointer to general CAB arg given offset.
 #define	PvParseArg(hObj, bArg) ((VOID *) (*((WORD *)(hObj)) + (bArg)))
@@ -395,7 +401,11 @@ typedef struct _dli			// DiaLog Initializer.
 	HWND	hwnd;
 	int	dx, dy;
 	FDLG	fdlg;
+#ifdef OPUS_X64
+	UINT_PTR wRef;
+#else
 	WORD	wRef;
+#endif
 	BYTE *	rgb;			// App-supplied rgtmw (in sbDlg).
 
 #ifdef	SDM_MULTI_SB
@@ -413,7 +423,11 @@ typedef struct _dli			// DiaLog Initializer.
 ///////////////////////////////////////////////////////////////////////////////
 // Misc Functions .
 
+#ifdef OPUS_X64
+extern UINT_PTR PASCAL wRefDlgCur;		// Cached pointer-sized value.
+#else
 extern WORD	PASCAL	wRefDlgCur;		// Cached value. 
+#endif
 extern HCAB	PASCAL	hcabDlgCur;		// Cached value. 
 
 #define	WRefDlgCur()	wRefDlgCur
@@ -737,7 +751,11 @@ typedef	struct _dlh
 					// of mess in the sdm .c files. 
 #endif	//!SDM_ENV_PM
 
+#ifdef OPUS_X64
+	UINT_PTR wRef;			// User supplied Dialog pointer/value.
+#else
 	WORD	wRef;			// User supplied Dialog word. 
+#endif
 	FDLG	fdlg;			// Dialog flags. 
 	WORD	hid;			// Help ID. 
 	} DLH;				// Public part of DLG structure. 

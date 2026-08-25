@@ -1,3 +1,6 @@
+#ifndef OPUS_WORDTECH_COMPARE_H
+#define OPUS_WORDTECH_COMPARE_H
+
 #define rgicmteTblSize  499             /* Hash Table Size */
 #define ccmte           100             /* dynamic memory block size */
 										/* must be multiple of sizeof(int) */
@@ -40,3 +43,5 @@ struct Cmte {                           /* Compare Table Entry structure */
 #define rrmUndo   2
 #define rrmDelete 3
 #define rrmStripHidden  4
+
+#endif /* OPUS_WORDTECH_COMPARE_H */

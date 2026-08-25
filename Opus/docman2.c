@@ -23,6 +23,8 @@
 #include "word.h"
 DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 #include "heap.h"
+#include "sbmgr.h"
+#include "heap.h"
 #include "file.h"
 #include "dmdefs.h"
 #include "debug.h"
@@ -436,6 +438,19 @@ FC fc;
 }
 
 
+#ifdef OPUS_X64
+static const CHAR stSortTitle[] = "\005Title";
+static const CHAR stSortAuthor[] = "\006Author";
+static const CHAR stSortSaveBy[] = "\015Last Saved by";
+static const CHAR stSortCreateDate[] = "\015Creation Date";
+static const CHAR stSortSaveDate[] = "\017Last Saved Date";
+static const CHAR stSortSize[] = "\004Size";
+static const CHAR * const rgstSort[] =
+{
+	stSortTitle, stSortAuthor, stSortSaveBy,
+	stSortCreateDate, stSortSaveDate, stSortSize
+};
+#else
 csconst CHAR rgstSort[][] =
 {
 	StKey("Title",SortTitle),
@@ -445,6 +460,7 @@ csconst CHAR rgstSort[][] =
 			StKey("Last Saved Date",SortSaveDate),
 			StKey("Size",SortSize)
 };
+#endif
 
 
 /************************************************************************
@@ -1196,7 +1212,7 @@ CHAR *szFile;	/* ANSI version of filename */
 		int result, i, osfn;
 		struct DMQSD *pDMQSD;
 		int cLeaves;
-		int **hrgpchLeaves;
+		CHAR ***hrgpchLeaves;
 		int fCloseFn;
 		FC cfc;
 
@@ -1228,7 +1244,8 @@ CHAR *szFile;	/* ANSI version of filename */
 
 		pDMQSD= &DMQueryD.dmqsdText;
 		cLeaves= pDMQSD->cLeaves;
-		if ((hrgpchLeaves = HAllocateCw(cLeaves)) == hNil)
+		if ((hrgpchLeaves = (CHAR ***)HAllocateCb(
+				cLeaves * sizeof(CHAR *))) == hNil)
 			goto retFalse;
 
 		if (cLeaves > MAXNUMLEAVES && !FChngSizeHCb(hrgchResult, cLeaves, fFalse))

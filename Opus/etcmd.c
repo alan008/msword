@@ -121,6 +121,19 @@ BOOL  FMyCloseET(void);
 		3 - verb
 	(These should all have a trailing space)
 */
+#ifdef OPUS_X64
+/* The 16-bit resource compiler accepted an inferred-width, packed string
+ * table and the code below recovered each string length by subtracting
+ * adjacent row addresses.  Standard C does not permit that declaration.
+ * Preserve the original strings as an explicit pointer table on x64. */
+static csconst CHAR szPosAdj[] = "Adj.: ";
+static csconst CHAR szPosNoun[] = "Noun: ";
+static csconst CHAR szPosAdv[] = "Adv.: ";
+static csconst CHAR szPosVerb[] = "Verb: ";
+static csconst CHAR szPosEnd[] = "";
+static csconst CHAR * const rgposDef[] =
+	{ szPosAdj, szPosNoun, szPosAdv, szPosVerb, szPosEnd };
+#else
 csconst CHAR rgposDef [][] =
 {
 	SzKey("Adj.: ",Adj),
@@ -129,6 +142,7 @@ csconst CHAR rgposDef [][] =
 			SzKey("Verb: ",Verb),
 			""
 };
+#endif
 
 
 /*------------------------------------------------------------*/
@@ -170,7 +184,7 @@ struct ETLIB *vpetlib;
 	fDefDirty:1,
 	fNoSyn:1;
 
-} grpfET = 0;
+} grpfET = { 0 };
 
 
 
@@ -1041,7 +1055,11 @@ CHAR *szWord;
 		int iposDef = rgpos[idef];
 		int cchDef;
 
+#ifdef OPUS_X64
+		cchpos = CchSz(rgposDef[iposDef]);
+#else
 		cchpos = rgposDef[iposDef+1] - rgposDef[iposDef];
+#endif
 
 		pchNext = index(pchDef, chEndDef);
 		if (pchNext == 0)

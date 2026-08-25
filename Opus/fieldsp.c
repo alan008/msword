@@ -553,7 +553,8 @@ LCpCacheSet:
 				cpSeqCache = cp;
 				goto LCpCacheSet;
 				}
-			*blt(rgwSeqCache, rgw, iw) = rgwSeqCache[iw] - rgw[iw];
+			blt(rgwSeqCache, rgw, iw);
+			rgw[iw] = rgwSeqCache[iw] - rgw[iw];
 			if (iw < 9)
 				SetWords (&rgw[iw + 1], 0, 9 - iw);
 		/* If (*hplcpad)->rgpad[ipad].lvl == iw (the lowest level we
@@ -645,7 +646,7 @@ LCantUseCache:
 
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* %%Function:C_FFillRgwWithSeqLevs %%Owner:davidmck */
 HANDNATIVE C_FFillRgwWithSeqLevs(doc, cp, ipad, ifld, hplcpad, hplcfld, rgw)
 int doc;
@@ -703,7 +704,7 @@ int *rgw;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
 

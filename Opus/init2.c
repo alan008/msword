@@ -115,6 +115,10 @@ extern char szClsStart[];
 extern int              vfDeactByOtherApp;
 extern IDF		vidf;
 extern struct ITR	vitr;
+#ifdef OPUS_X64
+extern int OpusCreateWin95Chrome(HWND);
+extern void OpusRequestWin95PageView(HWND);
+#endif
 
 
 /* G L O B A L S */
@@ -142,13 +146,25 @@ CHAR	    	szDot[5]; /* ".DOT" */
 CHAR	    	szBak[5]; /* ".BAK" */
 
 /* tif file default extension. LATER - should be in win.ini? bz */
+#ifdef OPUS_X64
+CHAR            szTif[] = ".TIF";
+#else
 CHAR            szTif[] = SzGlobalKey(".TIF",TIF);
+#endif
 
 /* NORMAL.DOT file name */
+#ifdef OPUS_X64
+CHAR            stNormalDot[] = { 6, 'N', 'O', 'R', 'M', 'A', 'L' };
+#else
 CHAR            stNormalDot[] = StGlobalKey("NORMAL",NORMAL); /* do not include extension */
+#endif
 
 /* ...and now for something completely different; the word "None" */
+#ifdef OPUS_X64
+CHAR            szNone[] = "None";
+#else
 CHAR            szNone[] = SzGlobalKey("None", None);
+#endif
 
 /* E X T E R N A L S */
 extern struct PREF      vpref;
@@ -260,6 +276,35 @@ BOOL fTutorial;
 		}
 
 /* create application top-level window */
+#ifdef OPUS_X64
+	/* Registering a top-level window with an invalid submenu reports only
+	 * ERROR_INVALID_MENU_HANDLE.  Validate the migrated menu tree here so the
+	 * failing pointer-width boundary is named precisely. */
+	{
+	int iMenuItem;
+	int cMenuItem;
+	if (!IsMenu(vhMenu) || (cMenuItem = GetMenuItemCount(vhMenu)) < 0)
+		{
+		ReportSz("Selected app menu handle is invalid");
+		goto InzFailed;
+		}
+	for (iMenuItem = 0; iMenuItem < cMenuItem; ++iMenuItem)
+		{
+		UINT menuState = GetMenuState(vhMenu, iMenuItem, MF_BYPOSITION);
+		if (menuState == (UINT)-1)
+			{
+			ReportSz("Cannot read selected app menu item");
+			goto InzFailed;
+			}
+		if ((menuState & MF_POPUP) != 0 &&
+				!IsMenu(GetSubMenu(vhMenu, iMenuItem)))
+			{
+			ReportSz("Selected app submenu handle is invalid");
+			goto InzFailed;
+			}
+		}
+	}
+#endif
 	if (CreateWindow((LPSTR)szClsApp,
 			(LPSTR)szAppTitle,
 			WS_TILEDWINDOW | WS_CLIPCHILDREN | WS_VISIBLE,
@@ -271,7 +316,12 @@ BOOL fTutorial;
 			) == NULL )
 		/* Could not create window */
 		{
+#ifdef OPUS_X64
+		OpusX64ReportWin32("App Window creation failure", GetLastError(),
+				__FILE__, __LINE__);
+#else
 		ReportSz ("App Window creation failure");
+#endif
 		goto InzFailed;
 		}
 
@@ -317,6 +367,13 @@ BOOL fTutorial;
 		ReportSz("Menu load failure");
 		goto InzFailed;
 		}
+
+#ifdef OPUS_X64
+	/* The native port presents the original editor through a two-row,
+	   Windows 95-style command/formatting bar.  Failure is non-fatal: the
+	   historical ribbon remains available as a fallback. */
+	OpusCreateWin95Chrome(vhwndApp);
+#endif
 
 	Scribble(15,'C');
 	Scribble(14,' ');
@@ -445,6 +502,15 @@ BOOL fTutorial;
 		AddKeyToKmp(hkmpBase, kcSubscript, bcmSubscript);
 		AddKeyToKmp(hkmpBase, kcSuperscript, bcmSuperscript);
 		AddKeyToKmp(hkmpBase, kcShowAll, bcmShowAll);
+#ifdef OPUS_X64
+		/* Word 95 editing accelerators.  Register them in the original base
+		   keymap so commands retain Word's normal selection/undo legality. */
+		AddKeyToKmp(hkmpBase, KcCtrl('A'), bcmSelectAll);
+		AddKeyToKmp(hkmpBase, KcCtrl('C'), bcmCopy);
+		AddKeyToKmp(hkmpBase, KcCtrl('V'), bcmPaste);
+		AddKeyToKmp(hkmpBase, KcCtrl('X'), bcmCut);
+		AddKeyToKmp(hkmpBase, KcCtrl('Z'), bcmUndo);
+#endif
 		}
 
 	Debug( vdbs.fReportHeap ? 
@@ -554,6 +620,7 @@ BOOL fTutorial;
 	if (!fTutorial)
 		{
 				/* BLOCK: now run macros specified on command line */
+#ifndef OPUS_X64
 		    { 
 		    int isz;
 		    CHAR * szArg;
@@ -573,6 +640,7 @@ BOOL fTutorial;
     				}
     			}
 		    }
+#endif /* !OPUS_X64 */
         }
 
 
@@ -600,6 +668,11 @@ BOOL fTutorial;
     EndLongOp(fFalse /* fAll */);
     Scribble(15,'L');
     Scribble(14,' ');
+
+#ifdef OPUS_X64
+	/* Enter Page View after the document layout records are fully built. */
+	OpusRequestWin95PageView(vhwndApp);
+#endif
 
     Profile( vpfi == pfiInit ? StopProf() : 0 );
     Debug(CkSortOrdinals());
@@ -726,6 +799,18 @@ DisplayRibbonInit()
 	Scribble(14,'X');
 	UpdateRibbon(fTrue /* fInit */);
 	Scribble(14,'Y');
+#ifdef OPUS_X64
+	{
+	extern int OpusWin95ChromeActive(void);
+	extern void OpusSyncWin95Toolbar(void);
+	if (OpusWin95ChromeActive())
+		{
+		OpusSyncWin95Toolbar();
+		ShowWindow(vhwndRibbon, SW_HIDE);
+		return;
+		}
+	}
+#endif
 	ShowWindow(vhwndRibbon, SHOW_OPENWINDOW);
 	UpdateWindow(vhwndRibbon);
 }
@@ -982,7 +1067,11 @@ struct STTB **hsttb1, **hsttb2;
 #endif /* DEBUG */
 
 
+#ifdef OPUS_X64
+csconst char stCbtGlobalDot[] = { 7, 'C', 'B', 'T', 'N', 'O', 'R', 'M' };
+#else
 csconst char stCbtGlobalDot[] = St(szCbtGlobalDotDef);
+#endif
 
 
 /* F  I N I T  G L O B A L  D O T */
@@ -1092,11 +1181,15 @@ int dxpWnd, cch;
 /*  NOTE: Messages bound for this WndProc are filtered in wprocn.asm */
 
 /* %%Function:StartWndProc %%Owner:PETERJ */
+#ifdef OPUS_X64
+LRESULT CALLBACK StartWndProc(HWND hwnd, UINT wm, WPARAM wParam, LPARAM lParam)
+#else
 long EXPORT PASCAL StartWndProc(hwnd, wm, wParam, lParam)
 HWND hwnd;
 unsigned wm;
 WORD wParam;
 DWORD lParam;
+#endif
 {
 	if (wm == WM_NCPAINT)
 		{
@@ -1190,6 +1283,72 @@ FCreateSysMenu()
 {
 	extern HBITMAP hbmpSystem;
 
+#ifdef OPUS_X64
+	/* OBM_OLD_CLOSE was a USER-provided Win2 bitmap strip and is no longer
+	 * exposed by Win64.  Recreate the same child-window control bitmap at the
+	 * current menu metrics; the surrounding Opus menu insertion code remains
+	 * unchanged. */
+	HDC hdcScreen;
+	HDC hdcBitmap;
+	HBITMAP hbmpOld;
+	HPEN hpenOld;
+	HICON hiconDocument;
+	int dxMenu;
+	int dyMenu;
+	int dyIcon;
+
+	dxMenu = GetSystemMetrics(SM_CXSMICON);
+	dyMenu = GetSystemMetrics(SM_CYMENU);
+	if (dxMenu <= 0)
+		dxMenu = 16;
+	if (dyMenu <= 0)
+		dyMenu = 16;
+
+	hdcScreen = GetDC(NULL);
+	if (hdcScreen == NULL)
+		return fFalse;
+	hdcBitmap = CreateCompatibleDC(hdcScreen);
+	if (hdcBitmap == NULL)
+		{
+		ReleaseDC(NULL, hdcScreen);
+		return fFalse;
+		}
+	hbmpSystem = CreateCompatibleBitmap(hdcScreen, dxMenu, dyMenu);
+	ReleaseDC(NULL, hdcScreen);
+	if (hbmpSystem == NULL)
+		{
+		DeleteDC(hdcBitmap);
+		return fFalse;
+		}
+
+	hbmpOld = SelectObject(hdcBitmap, hbmpSystem);
+	PatBlt(hdcBitmap, 0, 0, dxMenu, dyMenu, WHITENESS);
+	dyIcon = min(dxMenu, dyMenu);
+	hiconDocument = (HICON)LoadImage(vhInstance, MAKEINTRESOURCE(302),
+			IMAGE_ICON, dyIcon, dyIcon, LR_DEFAULTCOLOR);
+	if (hiconDocument != NULL)
+		{
+		DrawIconEx(hdcBitmap, (dxMenu - dyIcon) / 2,
+				(dyMenu - dyIcon) / 2, hiconDocument, dyIcon, dyIcon,
+				0, NULL, DI_NORMAL);
+		DestroyIcon(hiconDocument);
+		}
+	else
+		{
+		/* Keep a recognizable fallback if the product resource is missing. */
+		hpenOld = SelectObject(hdcBitmap, GetStockObject(BLACK_PEN));
+		MoveToEx(hdcBitmap, 3, 3, NULL);
+		LineTo(hdcBitmap, dxMenu - 3, dyMenu - 3);
+		MoveToEx(hdcBitmap, dxMenu - 4, 3, NULL);
+		LineTo(hdcBitmap, 2, dyMenu - 3);
+		SelectObject(hdcBitmap, hpenOld);
+		}
+	SelectObject(hdcBitmap, hbmpOld);
+	DeleteDC(hdcBitmap);
+	vsci.dxpBmpSystem = dxMenu;
+	LogGdiHandle(hbmpSystem, 1008);
+	return fTrue;
+#else
 	BITMAP bmp;
 	HBITMAP hbmp, hbmp2, hbmpSaveHdc, hbmpSaveHdc2, hbmpT;
 	HDC hdc, hdc2, hdcApp;
@@ -1287,4 +1446,5 @@ LFail:
 		}
 
 	return fFalse;
+#endif /* OPUS_X64 */
 }

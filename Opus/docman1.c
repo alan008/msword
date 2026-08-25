@@ -83,6 +83,7 @@ extern int              cDMEnumMax;    /* max allocated, valid inside & out */
 extern int              fnDMEnum;
 extern int              fnDMFcTable;
 extern CHAR           **hstDMQPath;
+extern CHAR            *PchSkipPath();
 extern struct FINDFILE  **hDMDTA;  /* search results from FFirst and FNext */
 extern struct SUMD      vsumd;
 extern CHAR	    	szDoc[];
@@ -121,7 +122,7 @@ struct FINDFILE *pDTA;
 	dttm.yr = pDTA->yr + 80; /* DOS year started at 1980 */
 
 	dttm.wdy = 0;
-	return dttm;
+	return dttm.lDttm;
 }
 
 

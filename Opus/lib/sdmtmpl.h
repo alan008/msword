@@ -108,15 +108,24 @@ typedef struct _tm
 
 #ifdef	CC
 	WORD	wSlot;		/* based pointer or wParam */
+	LONG	l;		/* compact rectangle or PFN */
 #else	//CC
 #ifdef	SDMTMW_PRIVATE
 	WORD	wSlot;		/* based pointer or wParam */
+	LONG	l;		/* compact rectangle or PFN */
 #else	//SDMTMW_PRIVATE
+#ifdef OPUS_X64
+	/* The zero-length based-pointer marker and l occupy the same offset. */
+	union {
+		char wSlot[1];
+		LONG l;
+		};
+#else
 	char	wSlot[];	/* based pointer or wParam */
+	LONG	l;		/* compact rectangle or PFN */
+#endif
 #endif	//!SDMTMW_PRIVATE
 #endif	//!CC
-
-	LONG	l;		/* compact rectangle or PFN */
 	} TM;
 
 
@@ -168,12 +177,26 @@ typedef struct _dlt
 #ifdef	SDMTMW_PRIVATE
 	WORD	bpTitle;			/* based pointer to title */
 #else	//SDMTMW_PRIVATE
+#ifdef OPUS_X64
+	/* Both variable-length regions begin immediately after bdr. */
+	union {
+		char bpTitle[1];
+		TM rgtm[1];
+		};
+#else
 	char	bpTitle[];
+#endif
 #endif	//!SDMTMW_PRIVATE
 #endif	//!CC
 
 #ifndef CC
+#ifdef OPUS_X64
+#ifdef SDMTMW_PRIVATE
+	TM rgtm[1];			/* private fixed-layout view */
+#endif
+#else
 	TM	rgtm[];			/* variable length for CS */
+#endif
 #else	/*!CC*/
 #ifdef	SDMTMW_PRIVATE
 	TM	rgtm[1];		/* array starts here */

@@ -1,4 +1,4 @@
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* Contains a table to map an ANSI character to an ordinal number. 
 	Used in WCompSzSrt() and WCompCaseSzSrt().  It is very important that 
 	the table maps the null character (\0) to 0 itself.   
@@ -177,4 +177,4 @@ csconst CHAR    mpchordScan[] = {
 
 #undef ch
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */

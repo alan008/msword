@@ -18,7 +18,6 @@ DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 #include "print.h"
 #include "debug.h"
 #include "opuscmd.h"
-#include "doslib.h"
 #include "help.h"
 #include "dde.h"
 #include "preffile.h"

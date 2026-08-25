@@ -38,11 +38,15 @@ struct BMS *PbmsFromFlags();
 /*  NOTE: Messages bound for this WndProc are filtered in wprocn.asm */
 
 /* %%Function:RSBWndProc %%Owner:bryanl */
+#ifdef OPUS_X64
+LRESULT CALLBACK RSBWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+#else
 long EXPORT FAR PASCAL RSBWndProc(hwnd, message, wParam, lParam)
 HWND      hwnd;
 unsigned  message;
 WORD      wParam;
 LONG      lParam;
+#endif
 {
 	static BYTE fInzed = fFalse;
 
@@ -66,7 +70,7 @@ LONG      lParam;
 	case WM_CREATE:
 		if (vhwndCBT)
 			/* this must be the first thing we do under WM_CREATE */
-			SendMessage(vhwndCBT, WM_CBTNEWWND, hwnd, 0L);
+			SendMessage(vhwndCBT, WM_CBTNEWWND, (WPARAM)hwnd, 0L);
 		SetWindowWord( hwnd, offset(RSBS,sps), 0 );
 		SetWindowWord( hwnd, offset(RSBS,fVert),
 				((WORD)((LPCREATESTRUCT)lParam)->style) & SBS_VERT );
@@ -212,6 +216,7 @@ int spsLim;
 
 /* %%Function:RSBPaint %%Owner:bryanl */
 RSBPaint(hwnd)
+HWND hwnd;
 {
 	PAINTSTRUCT ps;
 	struct RC rc;
@@ -435,7 +440,7 @@ int spsNew;
 	int izpp, izppInvert = GetWindowWord( hwnd, offset(RSBS,izppInvert));
 	struct RC rcInvert, rcThumbFrom, rcThumbTo, rcScroll, rcUpdate, rcT;
 #define ZpFromPt(pt)	 *((int *)((char *)&(pt) + bzpPt))
-	struct GRPZPP grpzpp, grpzppNew;
+	union GRPZPP grpzpp, grpzppNew;
 
 	if (sps == spsNew)
 		return;		/* current setting is already correct */
@@ -656,7 +661,7 @@ struct PT ptHit;
 	int spsLim = GetWindowWord( hwnd, offset(RSBS,spsLim));
 	struct PT ptMouse;
 	HDC hdc;
-	int hwndParent = GetParent(hwnd);
+	HWND hwndParent = GetParent(hwnd);
 	int msg = fVert ? WM_VSCROLL : WM_HSCROLL;
 	union GRPZPP grpzpp;
 
@@ -696,7 +701,8 @@ struct PT ptHit;
 			{
 			if (GetWindowWord(hwnd, offset(RSBS,izppInvert)) != iNil)
 				{
-				SendMessage( hwndParent, msg, mpizppsbm [izpp], MAKELONG(hwnd, hwnd));
+				SendMessage( hwndParent, msg,
+						MAKEWPARAM(mpizppsbm [izpp], 0), (LPARAM)hwnd);
 				RSBComputeGrpzpp( hwnd, 
 						GetWindowWord(hwnd,
 						offset(RSBS,sps)),
@@ -706,7 +712,11 @@ struct PT ptHit;
 LPollMouse:	
 			if (!FStillDownReplay(&ptMouse,fFalse))
 				break;
+#ifdef OPUS_X64
+			if (!OpusPtInRect(ptMouse, &rc) ==
+#else
 			if (!PtInRect((LPRECT)&rc, ptMouse) ==
+#endif
 					(GetWindowWord(hwnd,offset(RSBS,izppInvert)) != iNil))
 				RSBInvertForTrack( hwnd, hdc, &rc, izpp );
 /* don't start repeated scrolls until we've waited a decent interval */
@@ -751,8 +761,8 @@ LPollMouse:
 					spsLim,
 					grpzpp.zppBelowThumb.zpMac - grpzpp.zppAboveThumb.zpMin - dzpThumb);
 
-			SendMessage( hwndParent, msg, SB_THUMBPOSITION, 
-					MAKELONG(spsT, hwnd ));
+			SendMessage( hwndParent, msg,
+					MAKEWPARAM(SB_THUMBPOSITION, spsT), (LPARAM)hwnd);
 			};
 		}
 	ReleaseDC( hwnd, hdc );
@@ -797,8 +807,15 @@ FInitRSB()
 	int ibmsMax = vsci.fWin3 ? ibmsMax3: ibmsMax2;
 #endif /* WIN23 */
 
+#ifdef OPUS_X64
+	/* Win16 exposed the stock scrollbar bitmaps through DISPLAY.DRV.  On
+	 * Win32/Win64 the same OBM_* resources are selected by passing a null
+	 * module handle to LoadBitmap. */
+	hDisplay = NULL;
+#else
 	if ((hDisplay = GetModuleHandle((LPSTR)SzFrame("DISPLAY"))) == NULL)
 		return fFalse;
+#endif
 
 
 	for ( ibms = 0, pbms = vrsbi.rgbms; ibms < ibmsMax ; ibms++, pbms++ )

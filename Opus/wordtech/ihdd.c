@@ -269,7 +269,7 @@ struct PHE *pphe;
 		}
 	if (iphe < IMacPlc(hplcphe) && caPara.cpFirst == CpPlc(hplcphe, iphe))
 		PutPlc(hplcphe, iphe, pphe);
-#ifdef WIN
+#if defined(WIN) && !defined(OPUS_X64)
 	else  if (CbOfHplc(hplcphe) >= cbMinBig-30)
 		/* keep it from getting too big & taking low memory */
 		goto LNoSave;

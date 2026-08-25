@@ -1765,9 +1765,20 @@ int grpf;
 
 	dzp = fWidth ? dxpBorderFti : dypBorderFti;
 
+	/* The 16-bit Microsoft C compiler allowed a two-byte structure to be
+	 * converted directly to int.  Modern MSVC does not; the union's integer
+	 * view is the exact value that conversion represented. */
+#ifdef OPUS_X64
+	if (brc.brc == brcNone && fFrameLines)
+#else
 	if ((int) brc == brcNone && fFrameLines)
+#endif
 		return dzp;
+#ifdef OPUS_X64
+	if (brc.brc == brcNone || brc.brc == brcNil)
+#else
 	if ((int) brc == brcNone || (int) brc == brcNil)
+#endif
 		return 0;
 
 	/* All the more difficult cases */
@@ -2776,7 +2787,11 @@ BOOL fFrameLines, fDrFrameLines, fFirstRow, fLastRow;
 	Assert(FInCa(vtcc.doc, vtcc.cpFirst, &vtcc.caTap));
 
 	/* steal some information from RclToRcw() */
+#ifdef OPUS_X64
+	rcl.ptTopLeft.xl = rcl.ptTopLeft.yl = 0;
+#else
 	rcl.ptTopLeft = 0L;
+#endif
 	RclToRcw(hpldr,&rcl,&rcw);
 
 	dyl = DylDrawTblTop1( ww, fFirstRow, fLastRow, fFrameLines, vtcc.dylAbove,

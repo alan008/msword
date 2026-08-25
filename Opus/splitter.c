@@ -477,11 +477,15 @@ BOOL fAdjustWidth; /* true if we are adjusting the window width as well */
 /*  NOTE: Messages bound for this WndProc are filtered in wprocn.asm */
 
 /* %%Function:SplitBarWndProc %%Owner:rosiep */
+#ifdef OPUS_X64
+LRESULT CALLBACK SplitBarWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+#else
 EXPORT LONG FAR PASCAL SplitBarWndProc( hwnd, message, wParam, lParam )
 HWND     hwnd;
 unsigned message;
 WORD     wParam;
 LONG     lParam;
+#endif
 {
 	PAINTSTRUCT ps;
 	LONG ropErase;
@@ -702,8 +706,8 @@ long lParam;
 						"FSplitBoxMouse");
 				break;
 				}
-			pt.xp = LOWORD(lParam);
-			pt.yp = HIWORD(lParam);
+			pt.xp = (short) LOWORD(lParam);
+			pt.yp = (short) HIWORD(lParam);
 			ClientToScreen(hwnd, (LPPOINT) &pt );
 			TrackSplitBar( pt, wk );
 			if ((wk == wkFtn || wk == wkAtn) && PwwdWw(wwCur)->wk == wk)

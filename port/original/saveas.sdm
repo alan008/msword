@@ -1,0 +1,9 @@
+#pragma once
+
+/* Regenerated from Opus/dlg/saveas.des.  The x64 SDM compatibility layer
+   materializes the archived controls as native Win32 controls. */
+extern BOOL FDlgSaveAs(DLM, TMC, WORD, WORD, WORD);
+DLG_CONST DLT dltSaveAs = {
+    { 14, 18, 150, 102 }, IDDSaveAs, tmcSavFile, FDlgSaveAs,
+    13, bdrSysMenu, { 0 }
+};

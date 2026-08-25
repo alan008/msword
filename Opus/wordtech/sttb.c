@@ -21,6 +21,11 @@ extern int vfInCommit;
 
 struct STTB	HUGE	*vhpsttbSort;  /* sttb being sorted */
 
+void FreeHsttb();
+int FStretchSttbCb();
+int FInsStInSttb();
+int FInsStInSttb1();
+
 /* %%Function:HpbstFirstSttb %%Owner:davidlu */
 int HUGE *HpbstFirstSttb(hsttb)
 struct STTB **hsttb;
@@ -95,7 +100,7 @@ struct STTB ***phsttb;
 
 
 /* %%Function:FreeHsttb %%Owner:davidlu */
-FreeHsttb(hsttb)
+void FreeHsttb(hsttb)
 struct STTB **hsttb;
 {
 	struct STTB *psttb;
@@ -152,7 +157,7 @@ uns cst, cb;
 
 /* F  S T R E T C H  S T T B  C B */
 /* %%Function:FStretchSttbCb %%Owner:davidlu */
-EXPORT FStretchSttbCb(hsttb, cb)
+EXPORT int FStretchSttbCb(hsttb, cb)
 struct STTB **hsttb;
 uns cb;
 {
@@ -213,7 +218,7 @@ char   *pst;
 
 
 /* %%Function:FInsStInSttb %%Owner:davidlu */
-FInsStInSttb(hsttb, ibstNew, pst)
+int FInsStInSttb(hsttb, ibstNew, pst)
 struct STTB **hsttb;
 int    ibstNew;
 char   *pst;
@@ -881,7 +886,7 @@ CHAR *pch;
 	one, placing the handle in doc's DOD and returning the handle.
 */
 
-HsttbAssocEnsure (doc)
+struct STTB **HsttbAssocEnsure (doc)
 int doc;
 
 {

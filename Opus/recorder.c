@@ -798,6 +798,18 @@ TLV * ptlv;
 }
 
 
+#ifdef OPUS_X64
+csconst char csmpstyM1st [][16] =
+{
+	"\010CharLeft", "\010WordLeft", "\010SentLeft", "\006ParaUp",
+	"\006LineUp", "\017StartOfDocument", "\015StartOfWindow",
+	"\013StartOfLine", "\006PageUp", "\011SectionUp",
+#define styM1stMid 10
+	"\011CharRight", "\011WordRight", "\011SentRight", "\010ParaDown",
+	"\010LineDown", "\015EndOfDocument", "\013EndOfWindow",
+	"\011EndOfLine", "\010PageDown", "\013SectionDown"
+};
+#else
 csconst char csmpstyM1st [] [] =
 {
 	StKey("CharLeft",CmdCharLeft),
@@ -822,6 +834,7 @@ csconst char csmpstyM1st [] [] =
 			StKey("PageDown",CmdPageDown),
 			StKey("SectionDown",CmdSectionDown),
 };
+#endif
 
 
 
@@ -1031,6 +1044,14 @@ int wm, sb, pos;
 
 #ifdef INTL
 
+#ifdef OPUS_X64
+csconst char csrgstScroll [][6] =
+	{
+	"\005HLine", "\005HPage",
+#define icsstVert 2
+	"\005VLine", "\005VPage"
+	};
+#else
 csconst char csrgstScroll [] [] =
 	{
 	StKey("HLine", CmdHLine),
@@ -1039,6 +1060,7 @@ csconst char csrgstScroll [] [] =
 	StKey("VLine", CmdVLine),
 	StKey("VPage", CmdVPage)
 	};
+#endif
 
 #endif
 

@@ -1315,7 +1315,8 @@ int fHorz;
 			break;
 
 		case WM_LBUTTONUP:
-			*ppt = MAKEPOINT(msg.lParam);
+			ppt->xp = (short)LOWORD(msg.lParam);
+			ppt->yp = (short)HIWORD(msg.lParam);
 			/* lParam is given to us in client coords */
 			if (vlm != lmPreview)
 				ClientToScreen(msg.hwnd, (LPPOINT)ppt);
@@ -1334,7 +1335,8 @@ int fHorz;
 				break;
 
 			/* A Mouse Move, Mouse Down, or Mouse Up is waiting */
-			*ppt = MAKEPOINT(msg.lParam);
+			ppt->xp = (short)LOWORD(msg.lParam);
+			ppt->yp = (short)HIWORD(msg.lParam);
 
 			/* lParam is given to us in client coords */
 			if (vlm != lmPreview)

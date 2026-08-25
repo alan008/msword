@@ -49,15 +49,22 @@ DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 
 #include "doslib.h"
 
+#ifdef OPUS_X64
+csconst char stCsDOC[] = { 4, '.', 'D', 'O', 'C' };
+csconst char stCsRT1[] = { 4, '.', 'R', 'T', '1' };
+csconst char stCsRT2[] = { 4, '.', 'R', 'T', '2' };
+csconst char stCsRTF[] = { 4, '.', 'R', 'T', 'F' };
+#else
 csconst char stCsDOC[] = St(".DOC");
 csconst char stCsRT1[] = St(".RT1");
 csconst char stCsRT2[] = St(".RT2");
 csconst char stCsRTF[] = St(".RTF");
+#endif
 
 
 /* These next few routine require rgszRtfSym to be in this module */
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* P C H   S Z	 R T F	 M O V E */
 /*  %%Function:  C_PchSzRtfMove  %%Owner:  bobz       */
 
@@ -65,7 +72,7 @@ HANDNATIVE char *C_PchSzRtfMove(iszRtf, pch)
 int iszRtf;
 char *pch;
 {
-	char far *qch = rgszRtfSym[iszRtf];
+	const char far *qch = rgszRtfSym[iszRtf];
 	int ch;
 
 	while (ch = *qch++)
@@ -75,10 +82,10 @@ char *pch;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* F  S E A R C H  R G R S Y M
 *  Binary-search string table returning true if the string is found.
 *  In any case return the index of where the string would be in rgbst at *pirsym.
@@ -96,7 +103,7 @@ int *pirsym;
 	int irsym = irsymMin;
 	int irsymLim = iszRTFMax;
 	int wCompGuess;
-	CHAR FAR *qch;
+	const CHAR FAR *qch;
 	CHAR *pch;
 
 	while (irsymMin < irsymLim)
@@ -127,7 +134,7 @@ int *pirsym;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 /* rgrrbWord is a csconst struct table defined in this module.
 	This routine is used by both rtfin and rtfout. */

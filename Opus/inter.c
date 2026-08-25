@@ -29,7 +29,7 @@
 
 
 
-csconst char  rgszOrdinal [][] =
+csconst char  rgszOrdinal [][cchMaxOrdApp] =
 {
 	"th",
 			"st",
@@ -60,7 +60,7 @@ char **ppch;
 }
 
 
-csconst char rgszNumText [][] =     /* These need not use SzKey() since this
+csconst char rgszNumText [][cchMaxText] =     /* These need not use SzKey() since this
 	whole file gets localized. */
 {
 	"Zero",
@@ -103,7 +103,7 @@ csconst char rgszNumText [][] =     /* These need not use SzKey() since this
 };
 
 
-csconst char rgszOrdText [][] =
+csconst char rgszOrdText [][cchMaxText] =
 {
 	"Zeroth",
 			" Hundredth",

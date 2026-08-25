@@ -107,12 +107,16 @@ extern BOOL             vfHelp;
 extern long             vcmsecHelp;
 extern int		vfRecording;
 
+#ifdef OPUS_X64
+LRESULT CALLBACK PgPrvwWndProc(HWND, UINT, WPARAM, LPARAM);
+#else
 LONG FAR PASCAL PgPrvwWndProc(HWND, unsigned, WORD, LONG);
+#endif
 DisplayLrTable();
 
 /* MUST match declaration in prvw2.c */
-csconst CHAR szCsPrvwOnePg[] = SzKey("One P&age",PrvwOnePg);
-csconst CHAR szCsPrvwTwoPg[] = SzKey("Two P&ages",PrvwTwoPg);
+static csconst CHAR szCsPrvwOnePg[] = SzKey("One P&age",PrvwOnePg);
+static csconst CHAR szCsPrvwTwoPg[] = SzKey("Two P&ages",PrvwTwoPg);
 
 csconst CHAR szCsPage[] = SzKey("Page ",PageSpace);
 csconst CHAR szCsPages[] = SzKey("Pages ",PagesSpace);
@@ -222,7 +226,7 @@ CMD CmdTurnOnPrvw()
 			CopyCsSz(szCsPrvwOnePg, sz);
 		else
 			CopyCsSz(szCsPrvwTwoPg, sz);
-		SetIibbTexthwndIb(vhwndPrvwIconBar, iibbPrvwPages, sz);
+		SetIibbTextHwndIb(vhwndPrvwIconBar, iibbPrvwPages, sz);
 		}
 
 	ShowWindow(vhwndPgPrvw,SHOW_OPENWINDOW);
@@ -352,11 +356,15 @@ EL ElPrintPrvw(fOn)
 /* messages to this window are filtered in wprocn.asm */
 
 /* %%Function:PgPrvwWndProc %%Owner:davidbo */
+#ifdef OPUS_X64
+LRESULT CALLBACK PgPrvwWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+#else
 EXPORT LONG FAR PASCAL PgPrvwWndProc(hwnd, message, wParam, lParam)
 HWND hwnd;
 unsigned message;
 WORD wParam;
 LONG lParam;
+#endif
 {
 	static int ipgdLast; /* Last page no. displayed while tracking thumb */
 	struct PT pt;
@@ -469,6 +477,8 @@ LEndPaint:
 
 	case WM_VSCROLL:
 			{
+			int sbMessage;
+			int posNew;
 		/* Deals with mouse activity in vertical scroll bar.
 			Jumps by 1 or 2 pages (depending on vpvs.fFacing flag)
 			unless thumb is manually moved, in which case the
@@ -483,10 +493,18 @@ LEndPaint:
 				goto LRet;
 				}
 
-			switch (wParam)
+#ifdef OPUS_X64
+			sbMessage = LOWORD(wParam);
+			posNew = HIWORD(wParam);
+#else
+			sbMessage = wParam;
+			posNew = LOWORD(lParam);
+#endif
+
+			switch (sbMessage)
 				{
 			case SB_THUMBPOSITION:
-				fFail = !FGotoPagePrvw(hdc,LOWORD(lParam),dipgdRandom);
+				fFail = !FGotoPagePrvw(hdc, posNew, dipgdRandom);
 				break;
 
 			case SB_THUMBTRACK:
@@ -499,10 +517,10 @@ LEndPaint:
 					struct PLCPGD **hplcpgd = PdodDoc(vpvs.docPrvw)->hplcpgd;
 					CP cpThumb;
 
-					if (LOWORD(lParam) == vpvs.ypLastScrlBar)
+					if (posNew == vpvs.ypLastScrlBar)
 						cpThumb= cpMac-1;
 					else
-						cpThumb = (cpMac*LOWORD(lParam))/(vpvs.ypLastScrlBar);
+						cpThumb = (cpMac*posNew)/(vpvs.ypLastScrlBar);
 					if (hplcpgd == hNil || (ipgd=IInPlcCheck(hplcpgd,cpThumb)) < 0)
 						ipgd = 0;
 					if (ipgd != ipgdLast)
@@ -538,7 +556,11 @@ LEndPaint:
 		if (vpvs.fFirstPaint)
 			goto LDefault;
 
+		#ifdef OPUS_X64
+		OpusSetPtFromLParam(pt, lParam);
+		#else
 		pt = MAKEPOINT(lParam);
+		#endif
 		if (FPtInRc(&vpvs.rcPage0, pt))
 			prc = &vpvs.rcPage0;
 		else  if (FPtInRc(&vpvs.rcPage1, pt))
@@ -563,7 +585,11 @@ LRestoreCursor:
 			return(fTrue);       /* ignore DblClk if user requesting help */
 		if (vhwndCBT)
 			SendMessage(vhwndCBT, WM_CBTSEMEV, smvPrvwPageView, 0L);
+		#ifdef OPUS_X64
+		OpusSetPtFromLParam(pt, lParam);
+		#else
 		pt = MAKEPOINT(lParam);
+		#endif
 		fLeft = !(FPtInRc(&vpvs.rcPage1, pt));
 		if (!fLeft && !vpvs.fRightEmpty && !vpvs.fFirstBlank)
 			vpvs.ipgdPrvw++;
@@ -595,7 +621,11 @@ LRestoreCursor:
 				}
 
 			SetCapture(hwnd);
+			#ifdef OPUS_X64
+			OpusSetPtFromLParam(pt, lParam);
+			#else
 			pt = MAKEPOINT(lParam);
+			#endif
 			fShift = wParam & MK_SHIFT;
 			if (vpvs.tShowAreas != tAreasOff)
 				{
@@ -2422,7 +2452,7 @@ LOGFONT *plf;
 }
 
 
-#ifdef DEBUG /* near routine in formatn2.asm if !DEBUG */
+#if defined(DEBUG) || defined(OPUS_X64) /* in formatn2.asm on Win16 */
 /* %%Function:SelectPrvwFont %%Owner:davidbo */
 EXPORT SelectPrvwFont(phfont, phdc)
 HFONT *phfont;
@@ -2439,7 +2469,7 @@ HDC *phdc;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
 /* FPopupOverlap returns fTrue if a visible popup window overlaps *prc in

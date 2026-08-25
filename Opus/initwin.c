@@ -110,11 +110,22 @@ extern int              vdbmgDevice;
 extern BOOL             vfLargeFrameEMS;
 extern struct ITR	vitr;
 extern PVS		vpvs;
+#ifdef OPUS_X64
+extern HANDLE HLoadRes0();
+extern HANDLE HFromIbmds0();
+extern CHAR **HReadCbFromPrstream();
+extern int OpusValidateSttb();
+#endif
 #ifdef WIN23
 extern HFONT		hfontStatLine;
 extern int			vdxpDigit;
+#ifdef OPUS_X64
+extern LRESULT CALLBACK IconDlgWndProc(HWND, UINT, WPARAM, LPARAM);
+extern WNDPROC lpfnIconDlgWndProc;
+#else
 extern LONG FAR PASCAL IconDlgWndProc();
 extern FARPROC  lpfnIconDlgWndProc;
+#endif
 #endif /* WIN23 */
 
 /* G L O B A L S */
@@ -251,9 +262,15 @@ extern BOOL		fForce8087Fail;
 #endif
 
 /* Clipboard formats */
+#ifdef OPUS_X64
+csconst CHAR szClipRTF[] = "Rich Text Format";
+csconst CHAR szClipLink[] = "Link";
+csconst CHAR szClipPrPic[] = "Printer_Picture";
+#else
 csconst CHAR szClipRTF[] = SzSharedKey("Rich Text Format",RichTextFormat);
 csconst CHAR szClipLink[] = SzSharedKey("Link",Link);
 csconst CHAR szClipPrPic[] = SzSharedKey("Printer_Picture",PrPic);
+#endif
 
 #ifdef DEBUG
 CHAR vchRTFTest = 0; /* indicates special RTF test option specified */
@@ -284,6 +301,7 @@ extern LONG FAR PASCAL NatIconBarWndProc();
 extern LONG FAR PASCAL NatDdeChnlWndProc();
 extern LONG FAR PASCAL NatRSBWndProc();
 extern LONG FAR PASCAL NatFedtWndProc();
+extern LONG FAR PASCAL NatStaticEditWndProc();
 extern LONG FAR PASCAL NatStartWndProc();
 extern LONG FAR PASCAL StaticEditWndProc();
 
@@ -356,7 +374,7 @@ csconst struct WC rgwc [] =
 	
 
 	{ 0,                                                  /* Static Edit */
-	CBWESTATICEDIT, idColorNil, szClsStaticEdit, (FARPROC)StaticEditWndProc },
+	CBWESTATICEDIT, idColorNil, szClsStaticEdit, (FARPROC)NatStaticEditWndProc },
 	
 
 	{ 0,                                                  /* Dde Channel */
@@ -720,6 +738,7 @@ LBogus:
 
 	Profile( vpfi == pfiInit ? StartProf( 30 ) : 0 );
 
+#ifndef OPUS_X64
 	GlobalMemInit(); /* expand GDI's and USER's DS */
 
 /* grow our DS bigger */
@@ -743,6 +762,7 @@ LBogus:
 
 /* ask for a moderately large swap area */
 	SetSwapAreaSize(100*64);
+#endif /* !OPUS_X64 */
 
 #ifdef PCJ
 	CommSzNum(SzShared("vfSingleApp = "), vfSingleApp);
@@ -810,8 +830,10 @@ LBogus:
 	vlppFWHChain = SetWindowsHook(WH_MSGFILTER, lppFWHKey);
 
 		{
+#ifndef OPUS_X64
 		extern int FAR pascal chkstk();
 		GlobalLruOldest(GetCodeHandle((FARPROC)chkstk));
+#endif
 		}
 
 
@@ -838,8 +860,13 @@ LBogus:
 
 /* initialize document management globals - before opus.ini is read */
 	SetBytes(&DMQueryD, 0, sizeof(struct DMQD));
+#ifdef OPUS_X64
+	SetBytes(&DMFlags, 0, sizeof(struct DMFLAGS));
+	SetBytes(&DMQFlags, 0, sizeof(struct DMQFLAGS));
+#else
 	(int)DMFlags = 0;    /* only works as long as DMFlags is 2 bytes */
 	(int)DMQFlags = 0;   /* only works as long as DMQFlags is 2 bytes */
+#endif
 
 	SetWindowColors();
 
@@ -1068,6 +1095,36 @@ FInitStructs()
 	extern far PASCAL appcache_seg();
 #endif /* UNUSED */
 	extern far PASCAL clsplc_q();
+
+#ifdef OPUS_X64
+	/* Flat-memory replacement for the Win16 EMM/segment-cache setup.  The
+	 * original cache topology is retained, but all regions are native heap
+	 * allocations rather than selector-indexed segments. */
+	vcsbMaxAvailInit = 0;
+	vfNoCoreLoad = fTrue;
+	vcparaReserve = 0;
+	cbMemChunk = 16 * 1024;
+
+	BuildScc(&vsccAbove, 0, 0);
+	vfti.fcid.lFcid = vftiDxt.fcid.lFcid = fcidNil;
+
+	vbptbExt.ibpMac = vbptbExt.ibpMax = 24;
+	vbptbExt.iibpHashMax = 16;
+	vbptbExt.hprgibpHash = (int HUGE *)HpAlloc(
+		vbptbExt.iibpHashMax * sizeof(int));
+	vbptbExt.hpmpibpbps = (struct BPS HUGE *)HpAlloc(
+		vbptbExt.ibpMax * cbBPS);
+	vbptbExt.hprgbpExt = (HPRGBPEXT)HpAlloc(
+		vbptbExt.ibpMax * cbSector);
+	vbptbExt.hpmpispnts = (TS HUGE *)HpAlloc(8 * sizeof(TS));
+	if (vbptbExt.hprgibpHash == NULL || vbptbExt.hpmpibpbps == NULL ||
+			vbptbExt.hprgbpExt == NULL || vbptbExt.hpmpispnts == NULL)
+		return fFalse;
+	vbptbExt.tsMruBps = 0;
+	vbptbExt.cbBp = cbSector;
+	vbptbExt.cbpChunk = vbptbExt.ibpMax;
+	vbptbExt.cqbpspn = 3 * 4;
+#else
 
 	vrf.fExtendedMemory = GetProfileInt( szApp, SzShared("ExtendedMemory"), 1);
 #ifndef NO_DIALOG_HACK
@@ -1366,6 +1423,7 @@ LBpFail:
 	if (vdbs.fReportHeap)
 		ReportHeapSz(SzShared("initial"),0);
 #endif /* DEBUG */
+#endif /* OPUS_X64 */
 
 /* NOTE: we know none of this will fail, see comment above */
 
@@ -1625,18 +1683,26 @@ FInitCommands()
 
 		extern int vwWinVersion;
 
+#ifndef OPUS_X64
 		FARPROC lpfnVkKeyScan;
 		HANDLE hKeyboard;
+#endif
 
 	/* Get real scan codes for +, -, and * keys (not on keypad) from
 		the keyboard driver if it supports VkKeyScan, use the
 		suggestions from the Windows manual otherwise. */
+#ifndef INTL
+#ifdef OPUS_X64
+		/* Win16 exposed VkKeyScan through KEYBOARD ordinal 129.  Win64 has no
+		 * KEYBOARD module; use the equivalent user32 entry point directly. */
+		vkPlus = VkKeyScanA('+') & 0xff;
+		vkMinus = VkKeyScanA('-') & 0xff;
+		vkStar = VkKeyScanA('*') & 0xff;
+#else
 		hKeyboard = GetModuleHandle((LPSTR) SzShared("KEYBOARD"));
 		Assert(hKeyboard != NULL);
-		lpfnVkKeyScan = vwWinVersion >= 0x0210 ? GetProcAddress(hKeyboard, 
+		lpfnVkKeyScan = vwWinVersion >= 0x0210 ? GetProcAddress(hKeyboard,
 				MAKEINTRESOURCE(idoVkKeyScan)) : NULL;
-
-#ifndef INTL
 		if (lpfnVkKeyScan != NULL)
 			{
 			vkPlus = (*lpfnVkKeyScan)('+') & 0xff;
@@ -1650,7 +1716,14 @@ FInitCommands()
 			vkMinus = 0xbd;
 			vkStar = '8';
 			}
+#endif /* OPUS_X64 */
 #else /* INTL */
+#ifndef OPUS_X64
+		hKeyboard = GetModuleHandle((LPSTR) SzShared("KEYBOARD"));
+		Assert(hKeyboard != NULL);
+		lpfnVkKeyScan = vwWinVersion >= 0x0210 ? GetProcAddress(hKeyboard,
+				MAKEINTRESOURCE(idoVkKeyScan)) : NULL;
+#endif
 		if (lpfnVkKeyScan != NULL)
 			{
 			vkPlus = (*lpfnVkKeyScan)('+');
@@ -1717,6 +1790,14 @@ FInitCommands()
 	/* Fill command table and keymap with initial functions */
 	MoveCmds(lpsyt, (KMP FAR *) *hkmpBase, (LPSTR) *vhmudBase,
 			(LPSTR) *hsttbMenu, lprgbst);
+
+#ifdef OPUS_X64
+	if (!OpusValidateSttb((void **)hsttbMenu))
+		{
+		ReportSz("Generated command menu STTB is invalid");
+		return fFalse;
+		}
+#endif
 
 	UnlockHp(vhpsyt);
 	UnlockHq(hq);
@@ -2051,8 +2132,14 @@ FInitHandles()
 			return fFalse;
 
 	/* we have 32X32 version, otherwise have to load from resource */
+#ifdef OPUS_X64
+	/* The archive's resources use the pre-Win3 serialized format.  HLoadRes0
+	 * creates native Win64 cursor handles from the original BITAPP masks. */
+	fRes = fFalse;
+#else
 	fRes = (GetSystemMetrics(SM_CXCURSOR) != 32 ||
 			GetSystemMetrics(SM_CYCURSOR) != 32);
+#endif /* OPUS_X64 */
 	vsci.fUseResCursors = fRes;
 	for (ilrd = 0; ilrd < ilrdRcdsCurMax; ilrd++)
 		if ((*rglrdRcdsCur[ilrd].ph = fRes ?
@@ -2063,13 +2150,23 @@ FInitHandles()
 
 	/* we have 32X32 version, otherwise have to load from resource */
 	/* ICON internal format changed for Win3.0, must load from resource */
+#ifdef OPUS_X64
+	/* HLoadRes0 likewise creates the native HICON from the archived masks. */
+	fRes = fFalse;
+#else
 	fRes = (GetSystemMetrics(SM_CXICON) != 32 ||
 			GetSystemMetrics(SM_CYICON) != 32 || 
 			vwWinVersion > 0x0299);
+#endif /* OPUS_X64 */
 	for (ilrd = 0; ilrd < ilrdRcdsIcoMax; ilrd++)
-		if ((*rglrdRcdsIco[ilrd].ph = fRes ?
-				LoadIcon(vhInstance, rglrdRcdsIco[ilrd].id+1) :
+		if ((*rglrdRcdsIco[ilrd].ph =
+#ifdef OPUS_X64
+				/* Native executable resource requested for the restored shell. */
+				LoadIcon(vhInstance, MAKEINTRESOURCE(301)))
+#else
+				fRes ? LoadIcon(vhInstance, rglrdRcdsIco[ilrd].id+1) :
 				HLoadRes0(rglrdRcdsIco[ilrd].id))
+#endif
 				== NULL)
 			return fFalse;
 
@@ -2477,6 +2574,15 @@ FReadUserState()
 	if (!FReadOpusIni() && !FInitDefaultPrefs(fFalse))
 		return fFalse;
 
+#ifdef OPUS_X64
+	/*
+	 * Page View has to be activated after FCreateMw finishes constructing its
+	 * layout records.  The Win95 shell requests it from its post-startup timer;
+	 * prevent a saved preference from entering it too early here.
+	 */
+	vpref.fPageView = fFalse;
+#endif
+
 	/*  this is not a *user* view preference, used internally only! */
 	vpref.grpfvisi.fForceField = fFalse;
 
@@ -2786,23 +2892,51 @@ struct PREFD *pprefd;
 		if (CchReadPrstream( prstream, (CHAR FAR *)rgfce, pprefd->cbRgfce)
 				< pprefd->cbRgfce)
 			goto LError;
+		cbFontWidths = ifceMac == 0 ? 0 : pprefd->cbFontWidths / ifceMac;
+		if (ifceMac != 0 &&
+				(pprefd->cbFontWidths % ifceMac != 0 ||
+				(cbFontWidths != 512 &&
+				 cbFontWidths != 256 * sizeof(int))))
+			goto LError;
 		for ( ifce = 0, pfce = rgfce; ifce < ifceMac; ifce++,pfce++ )
 			{
 			if (!pfce->fFixedPitch)
 				{
 				int FAR *lpdxp;
 				int cch;
+#ifdef OPUS_X64
+				short rgdxp16[256];
+				int ich;
 
-				if ((pfce->hqrgdxp = HqAllocLcb( (long)512 )) == hqNil)
+				if ((pfce->hqrgdxp = HqAllocLcb(
+						(long)(256 * sizeof(int)))) == hqNil)
 /* Peter, these do not need to be "freeded" on error, as the caller
 	will recogize vmerr.fMemFail and refuse to bring Opus up. */
 					goto LError;
 				lpdxp = LpLockHq( pfce->hqrgdxp );
 				Assert( lpdxp != NULL );	/* should be guaranteed */
-				cch = CchReadPrstream( prstream, lpdxp, 512);
+				if (cbFontWidths == 512)
+					{
+					cch = CchReadPrstream(prstream, rgdxp16, 512);
+					if (cch == 512)
+						for (ich = 0; ich < 256; ++ich)
+							lpdxp[ich] = rgdxp16[ich];
+					}
+				else
+					cch = CchReadPrstream(prstream, lpdxp,
+							256 * sizeof(int));
 				UnlockHq( pfce->hqrgdxp );
+				if (cch < cbFontWidths)
+					goto LError;
+#else
+				if ((pfce->hqrgdxp = HqAllocLcb((long)512)) == hqNil)
+					goto LError;
+				lpdxp = LpLockHq(pfce->hqrgdxp);
+				cch = CchReadPrstream(prstream, lpdxp, 512);
+				UnlockHq(pfce->hqrgdxp);
 				if (cch < 512)
 					goto LError;
+#endif
 				}
 
 			pfce->pfcePrev = pfce-1;
@@ -2887,6 +3021,9 @@ int ibst;
 
 
 /* %%Function:HReadCbFromPrstream %%Owner:bryanl */
+#ifdef OPUS_X64
+CHAR **
+#endif
 HReadCbFromPrstream(prstream,cb)
 RSTREAM *prstream;
 int cb;

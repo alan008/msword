@@ -833,7 +833,7 @@ int doc;
 */
 /*  %%Function:  HWriteRTF   %%Owner:  bobz       */
 
-HWriteRTF (doc, cpFirst, cpLim, cbInitial)
+HANDLE HWriteRTF (doc, cpFirst, cpLim, cbInitial)
 int doc;
 CP cpFirst, cpLim;
 int cbInitial;
@@ -1180,7 +1180,7 @@ int *pff;
 
 /*  %%Function:  FldsStackFlt  %%Owner:  bobz       */
 
-FldsStackFlt(fldsIn, flt, rgfltStack, piTop)
+struct FLDS FldsStackFlt(fldsIn, flt, rgfltStack, piTop)
 struct FLDS fldsIn;
 int flt;
 struct FLDS rgfltStack[];
@@ -1190,7 +1190,7 @@ int * piTop;
 
 	struct FLDS fldsOut;
 
-	fldsOut = 0;
+	SetBytes(&fldsOut, 0, sizeof(fldsOut));
 	fldsOut.flt = fltNil;
 
 	Assert (flt <= 255);  /* so it fits in 8 bits */
@@ -1209,7 +1209,7 @@ int * piTop;
 
 /*  %%Function:  FldsPopFlt  %%Owner:  bobz       */
 
-FldsPopFlt(rgfltStack, piTop)
+struct FLDS FldsPopFlt(rgfltStack, piTop)
 struct FLDS rgfltStack[];
 int *piTop;
 {
@@ -1219,7 +1219,7 @@ int *piTop;
 
 	struct FLDS fldsOut;
 
-	fldsOut = 0;
+	SetBytes(&fldsOut, 0, sizeof(fldsOut));
 	fldsOut.flt = fltNil;
 
 	Assert (*piTop > 0);

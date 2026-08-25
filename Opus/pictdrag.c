@@ -129,9 +129,12 @@ int fScale;
 		I have to know I can treat a point as a long. bz
 	*/
 
+	#ifdef OPUS_X64
+	ptPrev.xp = ptPrev.yp = (-2147483647 - 1); /* force initial difference */
+	#else
 	Assert (sizeof(struct PT) == sizeof (long));
-
 	(long)ptPrev = -1L;  /* force initial difference */
+	#endif
 
 	rcDrag = prcpic->frOut;
 
@@ -321,7 +324,11 @@ LEmpty:
 	while (FStillDownReplay( &pt, fFalse ))
 		{
 		/* no mouse move leaves unchanged. Assert above ok to treat pt as long */
+		#ifdef OPUS_X64
+		if (ptPrev.xp == pt.xp && ptPrev.yp == pt.yp)
+		#else
 		if ((long)ptPrev == (long)pt)
+		#endif
 			continue;
 
 		/* adjust pt by original distance from rect, so we are dealing with
@@ -350,10 +357,18 @@ LEmpty:
 
 		/* if corner, constrain point to diagonal */
 
+		#ifdef OPUS_X64
+		if (fCorner && (ptPrev.xp != pt.xp || ptPrev.yp != pt.yp))
+		#else
 		if (fCorner && (long)ptPrev != (long)pt)
+		#endif
 			pt = PtPropRect(pt, &drcCorner, &rcDragLim);
 
+		#ifdef OPUS_X64
+		if (ptPrev.xp != pt.xp || ptPrev.yp != pt.yp)
+		#else
 		if ((long)ptPrev != (long)pt)
+		#endif
 			{
 			/* adjust rcDrag based on new point.
 			Use knowledge of drag box to determine

@@ -1300,7 +1300,7 @@ csconst char szKeyAssignments[] = SzKey(" key assignments",KeyAssignments);
 /* %%Function:SetUpPrintPrompt %%Owner:davidbo */
 SetUpPrintPrompt(doc, ist, pgn, phppr, fFirst)
 int doc, ist, pgn, fFirst;
-struct ***phppr;
+struct PPR ***phppr;
 {
 	char pch [cchMaxSz];
 	int rgw[2];

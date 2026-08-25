@@ -23,6 +23,7 @@
 */
 
 	
+#ifndef OPUS_X64
 uop void _UOP_VOID();
 uop int _UOP_INT();
 uop long _UOP_LONG();
@@ -41,3 +42,18 @@ uop char far *_UOP_LPB();
 
 #define BLTBV(p1,p2,cb) _UOP_PB(2,0xe6,0x20, (char *) (p1), (char *) (p2), (int) (cb))
 #define BLTBXV(lp1,lp2,cb) _UOP_LPB(2,0xe6,0x24, (char far *) (lp1), (char far *) (lp2), (int) (cb))
+#else
+#define LowWord(l) ((int)((uintptr_t)(l) & 0xffffu))
+#define HighWord(l) ((int)(((uintptr_t)(l) >> 16u) & 0xffffu))
+#define MakeLong(lo,hi) ((long)(((unsigned)(lo) & 0xffffu) | \
+		((unsigned long)((unsigned)(hi) & 0xffffu) << 16u)))
+
+#define BLTB(p1,p2,cb) bltbyteNat((p1), (p2), (cb))
+#define BLTBX(lp1,lp2,cb) bltbxNat((lp1), (lp2), (cb))
+#define BLTCX(w,lpw,cw) bltcxNat((w), (lpw), (cw))
+#define BLTBCX(b,lpb,cb) bltbcxNat((b), (lpb), (cb))
+#define BLTBV(p1,p2,cb) \
+	((char *)bltbyteNat((p1), (p2), (cb)) + (cb))
+#define BLTBXV(lp1,lp2,cb) \
+	((char far *)bltbxNat((lp1), (lp2), (cb)) + (cb))
+#endif /* OPUS_X64 */

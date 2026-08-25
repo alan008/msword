@@ -443,7 +443,7 @@ CMB * pcmb;
 		pdttm = (struct DTTM *)&DMQueryD.CDateInfo;
 		while (iCatSrhSpec < iCatSrhSpecMac)
 			{
-			SetCabL(hcab, (long) *pdttm, 
+			SetCabL(hcab, pdttm->lDttm, 
 					rgIagCatSrhEl[iCatSrhSpec++]);
 			pdttm++;
 			}
@@ -886,7 +886,7 @@ HCABCATSEARCH hcab;
 	while (iCatSrhSpec < iCatSrhSpecMac)
 		{
 
-		SetCabL(hcab, (long) *pdttm, rgIagCatSrh[iCatSrhSpec++]);
+		SetCabL(hcab, pdttm->lDttm, rgIagCatSrh[iCatSrhSpec++]);
 		pdttm++;
 		}
 
@@ -1071,7 +1071,7 @@ to be parsed. */
 			if (fElActive && !FValidDMQPath(&st[1], st[0], &ichError))
 				return fFalse;
 			FreeH(hstDMQPath);
-			hstDMQPath = HStCreate(st);
+			hstDMQPath = HstCreate(st);
 			fNarrowSearch = fFalse;
 			}
 		}
@@ -1119,7 +1119,7 @@ LCommon:
 			grpf |= 1 << iCatSrhSpec;
 			fLeaf = fFalse;
 			iLeafCur = 0;
-			pDmqsd->hstSpec = HStCreate(st);
+			pDmqsd->hstSpec = HstCreate(st);
 			if (pDmqsd->hstSpec == hNil)
 				goto LErrRet;
 
@@ -1160,13 +1160,13 @@ LCommon:
 	pdttm1 = (struct DTTM *)&(DMQueryD.CDateInfo);
 	while (iCatSrhSpec < iCatSrhSpecMac)
 		{
-		dttm2 = LFromCab(hcab, 
+		dttm2.lDttm = LFromCab(hcab, 
 				(fElActive ? rgIagCatSrhEl : rgIagCatSrh)[iCatSrhSpec]);
-		if ((long)*pdttm1 != (long) 0 && CompareDTTMDate(*pdttm1, dttm2) != 0)
+		if (pdttm1->lDttm != 0L && CompareDTTMDate(*pdttm1, dttm2) != 0)
 			fNarrowSearch = fFalse;
 
 		*pdttm1 = dttm2;
-		if ((long)dttm2 != (long)0)
+		if (dttm2.lDttm != 0L)
 			{
 			grpf |= 1 << iCatSrhSpec;
 			}
@@ -1919,9 +1919,9 @@ WORD wOld, wNew, wParam;
 				}
 			else  /* Date fields */							
 				{
-				dttmFrom = LFromCab(hcab, rgIagCatSrh[iCatSrhSpec]);
-				dttmTo = LFromCab(hcab, rgIagCatSrh[iCatSrhSpec+1]);
-				if ((LONG)dttmTo != 0L && CompareDTTMDate(dttmFrom, dttmTo) > 0)
+				dttmFrom.lDttm = LFromCab(hcab, rgIagCatSrh[iCatSrhSpec]);
+				dttmTo.lDttm = LFromCab(hcab, rgIagCatSrh[iCatSrhSpec+1]);
+				if (dttmTo.lDttm != 0L && CompareDTTMDate(dttmFrom, dttmTo) > 0)
 					{ /* From later than To */
 					ErrorEid(eidInvalidDMDateRange, "FDlgCatSearch");
 LErrRet0:

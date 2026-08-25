@@ -106,6 +106,9 @@ int mwCreate;   	/* communication during window creation */
 
 PN PnAlloc();
 HWND HwndCreateScrollBar();
+#ifdef OPUS_X64
+void OpusX64Trace();
+#endif
 
 
 /* D O C  O P E N  S T  D O F */
@@ -362,12 +365,22 @@ struct RC * prcMw;    /* normally NULL; contains RC for new mw; used by CBT */
 	Assert(vhwndDeskTop != NULL);
 	Assert(PdodDoc(doc)->fMother);
 	if (vmerr.fMwFull)
+		{
+#ifdef OPUS_X64
+		OpusX64Trace("FCreateMw: MWD table full before allocation");
+#endif
 		goto FailExit;
+		}
 
 	Assert(!(wk & wkSDoc));
 	mw = IAllocCls(clsMWD, cwMWD);
 	if (vmerr.fMemFail)
+		{
+#ifdef OPUS_X64
+		OpusX64Trace("FCreateMw: MWD allocation failed");
+#endif
 		goto FailExit;
+		}
 
 	hmwd = mpmwhmwd[mwCreate = mw]; /* funny communication with MwdWndProc*/
 	Assert(hmwd != hNil);
@@ -415,7 +428,12 @@ struct RC * prcMw;    /* normally NULL; contains RC for new mw; used by CBT */
 
 	if ((hwndMw = HwndCreateWindowRc( szClsMwd, ws, rc,
 			vhwndDeskTop )) == NULL)
+		{
+#ifdef OPUS_X64
+		OpusX64Trace("FCreateMw: MWD window creation failed");
+#endif
 		goto FailExit;
+		}
 
 /* place window on top of Z order */
 	SetWindowPos(hwndMw, NULL, 0, 0, 0, 0,
@@ -433,7 +451,12 @@ struct RC * prcMw;    /* normally NULL; contains RC for new mw; used by CBT */
 		extern int vgrfMenuKeysAreDirty;
 		HMENU hMwMenu = GetSystemMenu(hwndMw, fFalse); /*HMenuFromMw(mw);*/
 		if (hMwMenu == NULL)
+			{
+#ifdef OPUS_X64
+			OpusX64Trace("FCreateMw: GetSystemMenu failed");
+#endif
 			goto FailExit;
+			}
 
 		if (!ChangeMenu(hMwMenu, SC_RESTORE, 
 				(LPSTR)SzSharedKey("&Restore",Restore), bcmRestoreWnd, MF_CHANGE) ||
@@ -451,6 +474,9 @@ struct RC * prcMw;    /* normally NULL; contains RC for new mw; used by CBT */
 				!ChangeMenu(hMwMenu, 0, 
 				(LPSTR)SzSharedKey("Spli&t",Split), bcmSplit, MF_APPEND | MF_STRING))
 			{
+#ifdef OPUS_X64
+			OpusX64Trace("FCreateMw: system-menu conversion failed");
+#endif
 			goto FailExit;
 			}
 
@@ -459,7 +485,12 @@ struct RC * prcMw;    /* normally NULL; contains RC for new mw; used by CBT */
 		int w;
 		while (ChangeMenu(hMwMenu, 0, (LPSTR)NULL, -1, MF_CHANGE | MF_SEPARATOR));
 		if ((w=GetMenuState(hMwMenu, 0, MF_BYCOMMAND)) != 0 && w != -1)
-				goto FailExit;
+			{
+#ifdef OPUS_X64
+			OpusX64Trace("FCreateMw: separator command conversion failed");
+#endif
+			goto FailExit;
+			}
 		}
 
 		/* REVIEW win3 (bz) should be in our qwindows.h */
@@ -472,6 +503,9 @@ struct RC * prcMw;    /* normally NULL; contains RC for new mw; used by CBT */
 			if (!ChangeMenu(hMwMenu, SC_TASKLIST, 
 					(LPSTR)SzSharedKey("&Next Window",NextWindow), bcmNextMwd, MF_CHANGE))
 				{
+#ifdef OPUS_X64
+				OpusX64Trace("FCreateMw: Next Window system-menu conversion failed");
+#endif
 				goto FailExit;
 				}
 
@@ -493,7 +527,12 @@ struct RC * prcMw;    /* normally NULL; contains RC for new mw; used by CBT */
 	Scribble(14, 'B'); /* for startup timing */
 	if ((wwActive = WwCreate(doc, wwNil, mw, rcTopPane, wk)) == wwNil)
 		/* Ran out of memory trying to create window */
+		{
+#ifdef OPUS_X64
+		OpusX64Trace("FCreateMw: WwCreate failed");
+#endif
 		goto FailExit;
+		}
 
 /* Create vertical scroll bar, split box and size box (if no horz scrl bar)*/
 
@@ -505,6 +544,9 @@ struct RC * prcMw;    /* normally NULL; contains RC for new mw; used by CBT */
 	if (!FCreateScrollBars( &fVert, &fHorz, wwActive, *hmwd, rc, rcTopScrlBar,
 			rcSplitBox, rcBottomScrlBar, fFalse /* fSplit */))
 		{
+#ifdef OPUS_X64
+		OpusX64Trace("FCreateMw: scrollbar creation failed");
+#endif
 		goto FailExit;
 		}
 
@@ -653,10 +695,20 @@ BOOL fSplit;
 		if ((pmwd->hwndSplitBox = HwndCreateWindowRc(szClsRSB,
 				WS_CHILD | WS_CLIPSIBLINGS | maskWndSplitBox,
 				rcSplitBox, pmwd->hwnd )) == NULL)
+			{
+#ifdef OPUS_X64
+			OpusX64Trace("FCreateScrollBars: split-box window failed");
+#endif
 			goto LFailVert3;
+			}
 
 		if (!FCreateVScrlWw(wwTop, rcTopScrlBar))
+			{
+#ifdef OPUS_X64
+			OpusX64Trace("FCreateScrollBars: top vertical scrollbar failed");
+#endif
 			goto LFailVert2;
+			}
 
 		if (fSplit && !FCreateVScrlWw(WwOther(wwTop), rcBottomScrlBar))
 			goto LFailVert1;
@@ -675,6 +727,9 @@ BOOL fSplit;
 				fFalse /* fVisible */, rcHorzScrollBar, pmwd->hwnd )) == NULL)
 			{
 LFailHorz:
+#ifdef OPUS_X64
+			OpusX64Trace("FCreateScrollBars: horizontal scrollbar failed");
+#endif
 			*pfHorz = fFalse;
 			MeltHp();
 			return (fFalse);
@@ -689,7 +744,10 @@ LFailHorz:
 				WS_CHILD | SBS_SIZEBOX | WS_CLIPSIBLINGS,
 				rcSizeBox, pmwd->hwnd )) == NULL)
 			{ /* failed; destroy horz scroll so AdjustMwdArea doesn't
-					do weird things */
+				do weird things */
+#ifdef OPUS_X64
+			OpusX64Trace("FCreateScrollBars: size-box window failed");
+#endif
 			DestroyPhwnd(&(pmwd->hwndHScroll));
 			goto LFailHorz;
 			}
@@ -730,6 +788,9 @@ struct RC rcVScrlBar;
 		}
 
 LFail:
+#ifdef OPUS_X64
+	OpusX64Trace("FCreateVScrlWw: vertical scrollbar or page-view controls failed");
+#endif
 	DestroyPhwnd(&(pwwd->hwndVScroll));
 	MeltHp();
 	return fFalse;

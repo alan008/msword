@@ -1,5 +1,11 @@
 /* H E A P . H */
 
+#ifdef OPUS_X64
+
+#include "opus_x64_heap.h"
+
+#else /* legacy segmented heap */
+
 #ifdef DEBUG
 /* #define DLMEM */
 #ifdef PCJ
@@ -159,5 +165,7 @@ SB SbAllocEmmCb();
 		return wRet;                                            \
 		}                                                       \
 	}
+
+#endif /* OPUS_X64 */
 
 

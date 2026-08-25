@@ -21,6 +21,11 @@ DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 #endif /* DEBUG */
 #include "field.h"
 
+#ifdef OPUS_X64
+/* fieldfmt.c owns the field-type dispatch table in the x64 build. */
+extern csconst struct EFLT dnflt[];
+#endif
+
 
 #ifdef PROTOTYPE
 #include "fieldfmt.cpt"
@@ -81,7 +86,7 @@ CP cpFirstNextFetchVisi = cpNil;
 CP CpNextVisiInOutline();
 #endif /* DEBUG */
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* I F L D  F R O M  D O C  C P */
 /*  Searches the plcfld for the doc in reverse order.
 	Returns the innermost field containing cp.  If fMatch then returns a valid
@@ -131,10 +136,10 @@ BOOL fMatch;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* I F L D  I N S E R T  D O C  C P */
 /*  For an insertion point at doc, cp, what field is it in?  For this
 	purpose (invalidation in insert mode) an insertion point is in a 
@@ -166,10 +171,10 @@ CP cp;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* C O R R E C T  F  N E S T E D  B I T S */
 /*  Correct all field fNested bits in the specified doc.
 */
@@ -208,7 +213,7 @@ int doc;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
 #ifdef DEBUG
@@ -258,7 +263,7 @@ int doc;
 /* V I S I B L E  C H A R A C T E R  F E T C H  F U N C T I O N S */
 
 
-#ifdef NOASM
+#if defined(NOASM) || defined(OPUS_X64)
 /* I N I T  F V B */
 /*  Initialize a Fetch Visible Block.
 */
@@ -273,10 +278,10 @@ struct FVB *pfvb;
 }
 
 
-#endif /* NOASM */
+#endif /* NOASM || OPUS_X64 */
 
 
-#ifdef NOASM
+#if defined(NOASM) || defined(OPUS_X64)
 /* I N I T  F V B  B U F S */
 /*  Set up the buffers for a fetch visible block.
 */
@@ -297,10 +302,10 @@ int ccrMax;
 }
 
 
-#endif /* NOASM */
+#endif /* NOASM || OPUS_X64 */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* F E T C H  V I S I B L E  R G C H */
 /*  Fetch a buffer full of characters from the doc.  Arguments are passes in
 	an FVB.  Specifically: doc, cpFirst, cpLim -- range to be fetched,
@@ -368,14 +373,14 @@ int ffe;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 int vdocFetchVisi = docNil;
 CP vcpFetchVisi;
 int vfvcFetchVisi;
 CP vcpFetchFirstVisi;
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 int vcVisiCalls = 0;
 int vcVisiUsedCache = 0;
 
@@ -601,11 +606,11 @@ LSetCache:
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* G E T  C P  F I R S T  C P  L I M  D I S P L A Y  P A R A */
 /*  Return cpLim, the smallest cp > cp such that:
 	CpFormatFrom(cpLim) != (cpFirst = CpFormatFrom (cp))
@@ -682,10 +687,10 @@ CP *pcpFirst, *pcpLim;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* C P  F O R M A T  F R O M */
 /*  This function returns the first cp at or before cp from which
 	formatLine's can begin.  
@@ -747,10 +752,10 @@ CP cp;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* C P	V I S I B L E  B A C K	C P  F I E L D */
 /* %%Function:C_CpVisibleBackCpField %%Owner:peterj */
 HANDNATIVE CP C_CpVisibleBackCpField(doc, cp, fvc)
@@ -784,10 +789,10 @@ int fvc;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* C P  V I S I B L E  C P  F I E L D */
 /*  Return the first visible cp at or after cp.  Visibility is by field
 	nesting only (not by character properties) and according to fvc.
@@ -815,7 +820,7 @@ BOOL fIns;
 #ifdef DEBUG
 	Assert(PdodDoc(doc)->fFldNestedValid);
 	CheckFNestedBits(doc);
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 	while((cp2 = Cp1VisibleCpField(hplcfld, cp, fvc, fIns)) != cp)
 		cp = cp2;
@@ -951,7 +956,7 @@ LEndFound:
 #endif /* DEBUG */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* F  C P  V I S I B L E  I N  P F L C D */
 /*  Returns true if cp is visible within pflcd according to fvc.  If false
 	then *pcpNextVisi is the first visible cp after cp.
@@ -1006,10 +1011,10 @@ BOOL fIns;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* W  P F L C D  D I S P  F V C */
 /*  Returns a code indicating what portion of field pflcd should be
 	displayed.  Code is:
@@ -1043,10 +1048,10 @@ int fvc;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
-#ifdef NOASM
+#if defined(NOASM) || defined(OPUS_X64)
 /* C P  F R O M  I C H  P C R */
 
 /* %%Function:CpFromIchPcr %%Owner:peterj */
@@ -1063,10 +1068,10 @@ int ccr;
 }
 
 
-#endif /* NOASM */
+#endif /* NOASM || OPUS_X64 */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* F  V I S I B L E  C P */
 /*  Returns True iff cp should be displayed on the screen in ww (based
 	on view prefs 
@@ -1098,7 +1103,7 @@ CP cp;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
 
@@ -1150,7 +1155,7 @@ int ichLast, ccr;
 /* O T H E R  U T I L I T I E S */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* F C P V I S I  I N  O U T L I N E  */
 /* Given a cp range within the same pad, return true if all is visible
 	WRT outline.  Also return the cpFirstInvis if part of it is not visible.
@@ -1223,7 +1228,7 @@ CP *pcpFirstInvisi;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
 
@@ -1447,7 +1452,7 @@ BOOL fFetch;
 }
 
 
-#ifdef DEBUG /* coded in line in fieldcrn.asm */
+#if defined(DEBUG) || defined(OPUS_X64) /* coded inline in fieldcrn.asm */
 /* return the cpFirst of the next pad after cp that is fShow */
 /* %%Function:CpNextVisiInOutline %%Owner:peterj */
 HANDNATIVE CP CpNextVisiInOutline(ww, doc, cp)
@@ -1476,7 +1481,7 @@ CP cp;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
 /* A S S U R E	A L L  F I E L D S  P A R S E D */

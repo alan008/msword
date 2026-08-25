@@ -35,8 +35,12 @@ the following can be specified on the make statement to control compilation:
 #ifdef NONATIVE /* temporary--disable cs native until we are more stable */
 #define NATIVE	EXPORT
 #endif
+#ifdef OPUS_X64
+#include "opus_x64_compat.h"
+#else
 #include "qwindows.h"	/* The standard p-code windows.h */
 #include "sbmgr.h"
+#endif /* OPUS_X64 */
 #endif
 
 #ifndef NATIVE
@@ -60,10 +64,21 @@ typedef long FC;
 
 typedef unsigned PN;  /* 512 byte page */
 typedef unsigned PO; /* 128 byte page (Old page format) */
+#ifdef OPUS_X64
+/* The page-cache LRU clock was a wrapping Win16 word.  Leaving TS as a
+ * native 32-bit unsigned value lets tsMruBps grow past tsMax (0xffff), after
+ * which no old cache page compares as eligible and the fallback can evict
+ * vibpProtect.  That replaces the character page still referenced by
+ * vhpchFetch with an FKP formatting page during mixed-font line fetches. */
+typedef unsigned short TS;	/* TS = wrapping 16-bit time stamp */
+#else
 typedef unsigned TS;	    /* TS = time stamp */
+#endif
 
 typedef unsigned uns;
+#ifndef OPUS_X64
 typedef unsigned char CHAR;
+#endif
 
 typedef int (*PFN)();  /* pointer to function */
 typedef CHAR far *LPCH;
@@ -101,6 +116,14 @@ typedef IB HUGE * HQ;
 
 /* for source compatibilty with Opus huge block manipulations */
 struct BPS HUGE *HpbpsIbp();
+#ifdef OPUS_X64
+/* Native replacement for FILEWINN.ASM.  This must be declared because an
+ * implicit-int call truncates the flat cache-page pointer on AMD64. */
+CHAR HUGE *HpOfBptbExt(int ibp);
+/* DEBUG.H remaps HpchGetPn calls to the translated native entry.  Declare
+ * that entry before the remap so C callers retain the full AMD64 pointer. */
+CHAR HUGE *N_HpchGetPn(int fn, int pn);
+#endif
 
 
 
@@ -172,7 +195,11 @@ struct BPS HUGE *HpbpsIbp();
 
 #define CwFromCch(cch)	(((unsigned)((cch) + sizeof (int) - 1))/sizeof (int))
 
+#ifdef OPUS_X64
+#define offset(s, field)      ((size_t)offsetof(struct s, field))
+#else
 #define offset(s, field)      ((uns)&(((struct s *)0)->field))
+#endif
 #define cbof(foo)  sizeof(foo)
 #define cwof(foo)  CwFromCch(cbof(foo))
 
@@ -251,20 +278,40 @@ string char *StringMap();
 #define SzShared(s)	StringMap(s, 0, 2)  /* init st, copy to shared frame */
 
 /* keyed versions of above */
+#ifdef OPUS_X64
+/* The separate localization-key pass is not present in this source drop.
+ * Keep the original English resource text and do not expand the absent key
+ * token into a C identifier. */
+#define StFrameKey(s, key) StringMap(s, 1, 1)
+#define SzFrameKey(s, key) s
+#define StSharedKey(s, key) StringMap(s, 1, 2)
+#define SzSharedKey(s, key) s
+#else
 #define StFrameKey(s, key)	StringMap(s, 1, 1, key)
 #define SzFrameKey(s, key)	StringMap(s, 0, 1, key)
 #define StSharedKey(s, key)	StringMap(s, 1, 2, key)
 #define SzSharedKey(s, key)	StringMap(s, 0, 2, key)
+#endif
 
 /* Used to initialize non-local cs st's */
 #define St(s)		StringMap(s, 1, 1)
+#ifdef OPUS_X64
+#define StKey(s, key) StringMap(s, 1, 1)
+#define SzKey(s, key) s
+#else
 #define StKey(s, key)	StringMap(s, 1, 1, key)
 #define SzKey(s, key)	StringMap(s, 0, 1, key)
+#endif
 
 /* Used to initialize st's in global DATA space */
 #define StGlobal(s)	StringMap(s, 1, 0)  /* init st in global space */
+#ifdef OPUS_X64
+#define StGlobalKey(s, key) StringMap(s, 1, 0)
+#define SzGlobalKey(s, key) s
+#else
 #define StGlobalKey(s, key)	StringMap(s, 1, 0, key)
 #define SzGlobalKey(s, key)	StringMap(s, 0, 0, key)
+#endif
 
 /* Casts of cs strings which perform implicit copies to frame */
 #define StNear(s)	((char *)(s))	/* copies global cs string to frame */
@@ -274,7 +321,15 @@ string char *StringMap();
 #define CopyCsSt(qstFrom, pstTo)  bltbx(qstFrom, (char far *)pstTo, *qstFrom + 1)
 #define CopyCsSz(qszFrom, pszTo)  bltbx(qszFrom, (char far *)pszTo, sizeof(qszFrom))
 
-#ifdef WIN
+#ifdef OPUS_X64
+static __inline void OpusMovePwToPch(const void *pw, char *pch)
+{
+	const unsigned char *pb = (const unsigned char *)pw;
+	pch[0] = (char)pb[0];
+	pch[1] = (char)pb[1];
+}
+#define MovePwToPch(pw, pch) OpusMovePwToPch((pw), (char *)(pch))
+#elif defined(WIN)
 #define MovePwToPch(pw, pch)	*(int *)pch = *(pw)
 #else /* MAC */
 #define MovePwToPch(pw, pch)	bltb((pw), pch, sizeof(int))
@@ -415,7 +470,11 @@ string char *StringMap();
 /* class definition structure */
 struct CLSE
 	{
+#ifdef OPUS_X64
+	void	***mpfoohfood;
+#else
 	int	*mpfoohfood;
+#endif
 	int	*pfooMac;
 	int	fooMax;
 	int	cwFood;
@@ -452,6 +511,14 @@ struct STTB
 #define cwSTTBBase (cbSTTBBase / sizeof(int))
 #define cbSTTB (sizeof(struct STTB))
 #define cwSTTB (sizeof(struct STTB)/ sizeof(int))
+
+#ifdef OPUS_X64
+/* A 16-bit near handle fit in the compiler's implicit int return type.  On
+ * Win64 these constructors must be declared before every K&R-era call site
+ * or the upper half of the movable-handle pointer is discarded. */
+struct STTB **HsttbInit();
+struct STTB **HsttbInit1();
+#endif
 
 struct CA
 	{
@@ -534,8 +601,13 @@ rather than before the first char of line dl (same cp position!) */
 
 struct MERR
 	{
+#ifdef OPUS_X64
+	void **hrgwEmerg1;   /* native movable handle; hNil means stage 1 emergency */
+	void **hrgwEmerg2;   /* native movable handle reserved for Save */
+#else
 	int  hrgwEmerg1;   /*  if hNil, we have stage 1 heap emergency */
 	int  hrgwEmerg2;   /*	for use by Save   */
+#endif
 	int  fDocFull;	   /* maximum number of docs has been allocated */
 	int  fFnFull;	   /* maximum number of fns has been allocated */
 	int  fWwFull;	   /* maximum number of wws has been allocated */
@@ -579,7 +651,11 @@ struct MERR
 	int fPrintEmerg;    /* Set if printer DC is unavailable */
 	int fDclFull;	    /* maximum number of dcls (dde channels) allocated */
 #endif
+#ifdef OPUS_X64
+	void **hrgwEmerg3;   /* native movable handle reserved for EmergSave */
+#else
 	int  hrgwEmerg3;   /* for use by EmergSave   */
+#endif
 	int  fWarnDocTooBig;   /* set if some doc has grown beyond cpWarnTooBig */
 #ifdef MAC
 	long qqrgwEmergSave;	/* Mac - to make sure we are able to save */
@@ -770,6 +846,7 @@ CP CpFirstTap1();
 CP CpTableFirst();
 CP CpTableLim();
 struct SEL *PselActive();
+char *PgrpprlFromPrm();
 CP CpSkipFormula();
 CP CpScaleThumb();
 struct PLC **HplcedlWw();
@@ -806,6 +883,14 @@ uop void VUOP();
 /* clsplc.c */
 NATIVE BOOL FInitHplcedl();
 NATIVE struct PLC **HplcInit();
+#ifdef OPUS_X64
+NATIVE struct PLC **HplcCreateEdc();
+#endif
+NATIVE struct PL **HplInit();
+NATIVE struct PL **HplInit2();
+#ifdef OPUS_X64
+NATIVE uns **HCopyHeapBlock();
+#endif
 
 /* chkc.s */
 #ifdef DEBUG
@@ -1029,9 +1114,10 @@ NATIVE FCompareSzSz();
 
 /* sttb */
 NATIVE FChangeStInSttb();
-#ifdef MAC
+NATIVE struct STTB **HsttbAssocEnsure();
+#if defined(MAC) || defined(OPUS_X64)
 NATIVE char *PstFromSttb();
-#endif /* MAC */
+#endif /* MAC || OPUS_X64 */
 CHAR HUGE *HpchExtraFromSttb();
 NATIVE GetStFromSttb();
 NATIVE SortSiftUpRg();
@@ -1112,8 +1198,10 @@ NATIVE	FNeHprgch();
 NATIVE	FNeChp();
 NATIVE	CP CpMax();
 NATIVE	CP CpMin();
+#ifndef OPUS_X64
 NATIVE	min();
 NATIVE	max();
+#endif
 NATIVE	abs();
 NATIVE	uns umax();
 NATIVE	uns umin();
@@ -1135,6 +1223,11 @@ NATIVE	UnionRc();
 NATIVE	SectRc();
 NATIVE	MoveRc();
 #endif /* MAC */
+#ifdef OPUS_X64
+NATIVE	struct RC *PrcSet();
+#else
+NATIVE	PrcSet();
+#endif
 NATIVE	struct PT PtOrigin();
 NATIVE	RclToRcw();
 NATIVE	RcwToRcl();
@@ -1171,7 +1264,11 @@ NATIVE	struct DR *PdrFetchAndFree();
 NATIVE	struct DR *PdrFreeAndFetch();
 NATIVE	struct DR *PdrFetch();
 NATIVE	FreePdrf();
+#ifdef OPUS_X64
+NATIVE	CHAR HUGE * HpInPl();
+#else
 NATIVE	int HUGE * HpInPl();
+#endif
 NATIVE	CHAR HUGE *HpstFromSttb();
 NATIVE	GetStFromSttb();
 NATIVE	FStcpEntryIsNull();

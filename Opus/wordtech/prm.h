@@ -1,3 +1,12 @@
+#ifndef OPUS_PRM_H
+#define OPUS_PRM_H
+
+#ifdef OPUS_X64
+#include <stddef.h>
+void **OpusPrcHandleFromToken(int token);
+int OpusPrcTokenFromHandle(void **handle);
+#endif
+
 #define cfgrNil 0x3FFF
 
 
@@ -21,7 +30,11 @@ struct PRM
 						};
 				struct
 						{
+#ifdef OPUS_X64
+						int     fComplexPrc : 1; /* same overlay bit */
+#else
 						int     fComplex : 1; /* == fTrue */
+#endif
 #ifdef MAC
 /* We can't store the hprc because we have only 15 bits. Instead we do:
 		pprc = (struct PRC *) *(pwMax - prm.cfgr);
@@ -36,7 +49,9 @@ cfgrPrc for Mac compatibility. */
 				};
 		};
 
-#ifdef WIN
+#ifdef OPUS_X64
+#define HprcFromPprmComplex(pprm) ((struct PRC **)(AssertX((pprm)->fComplex),OpusPrcHandleFromToken((pprm)->cfgrPrc)))
+#elif defined(WIN)
 #define HprcFromPprmComplex(pprm) ((struct PRC **)(AssertX((pprm)->fComplex),(pprm)->cfgrPrc<<1))
 #else
 #define HprcFromPprmComplex(pprm) ((struct PRC **)(pfgrMac - (pprm)->cfgrPrc))
@@ -64,7 +79,11 @@ struct PRC
 /* room for the prl's. */
 		char    grpprl[0];
 		};
+#ifdef OPUS_X64
+#define cbPRCBase ((int)offsetof(struct PRC, grpprl))
+#else
 #define cbPRCBase 6
+#endif
 /*
 Where the PRL (PRM long) is used as byte array consisting of:
 		0: sprm
@@ -410,6 +429,22 @@ struct PCVH /* position code operand for sprmPPc */
 	{
 	union
 		{
+#ifdef OPUS_X64
+		WORD w;
+		struct
+			{
+			unsigned short : 3;
+			unsigned short fVert : 1;
+			unsigned short pcVert : 2;
+			unsigned short pcHorz : 2;
+			unsigned short : 8;
+			};
+		struct
+			{
+			unsigned short op : 8;
+			unsigned short : 8;
+			};
+#else
 		struct
 			{
 			int : 3;
@@ -423,6 +458,7 @@ struct PCVH /* position code operand for sprmPPc */
 			int op : 8;
 			int : 8;
 			};
+#endif
 		};
 	};
 
@@ -510,3 +546,5 @@ struct PCVH /* position code operand for sprmPPc */
 #define dsprmPicFScale sprmPicFScale - sprmPicFScaleW3
 #define dsprmSBkc sprmSBkc - sprmSBkcW3
 #endif /* MAC */
+
+#endif /* OPUS_PRM_H */

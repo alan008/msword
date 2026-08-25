@@ -116,6 +116,8 @@ Assert (*(int *)penv);	    \
 /* R E P O R T*/
 #ifdef DEBUG
 #define ReportSz(sz) ( ReportSzProc(SzFrame(sz), (CHAR *)szAssertFile,__LINE__))
+#elif defined(OPUS_X64)
+#define ReportSz(sz) OpusX64ReportSz((sz), __FILE__, __LINE__)
 #else
 #define ReportSz(sz)
 #endif

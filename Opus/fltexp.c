@@ -204,7 +204,11 @@ csconst long grpfReserved      = 0x000EF12DL;
 /* szFE...Def's including the null terminator.            */
 /* Each error message must start with chFEErrMsg defined  */
 /* in ch.n.                                               */
+#ifdef OPUS_X64
+csconst CHAR * const rgszFE[] = {
+#else
 csconst CHAR rgszFE[][] = {
+#endif
 	SzSharedKey("!Expression Too Complex.",ExpressionComplex),
 			SzSharedKey("!Syntax Error.",FESyntaxError),
 			SzSharedKey("!Zero Divide.",ZeroDivide),
@@ -313,6 +317,9 @@ PES	*ppes;
 	TR2		   *ptr21, *ptr22;
 	int		    fRel, fBkmk;
 	ENV		    env1, env2;
+	#ifdef OPUS_X64
+	CGFI		    cgfiX64;
+	#endif
 
 	if ((merr = SetJmp(&env1)) != 0)
 		{
@@ -776,8 +783,15 @@ LIev3:
 		MergeTrePev(&ev, &pev[1], &pev[3], &(pfeb->hhac));
 		break;
 	case 48: /* 48: <texp> -> <exp> */
+		#ifdef OPUS_X64
+		cgfiX64.cDigBlwDec = pev[1].cDigBlwDec;
+		cgfiX64.gfi = pev[1].gfi;
+		PutTreInPev(&ev, fFalse, &(pev[1].v),
+				&cgfiX64, &(pfeb->hhac));
+		#else
 		PutTreInPev(&ev, fFalse, &(pev[1].v),
 				&(pev[1].cDigBlwDec), &(pfeb->hhac));
+		#endif
 		break;
 	case 30: /* 30: <bkmk rel> -> BOOKMARK <l_bracket> <loc> <r_bracket>*/
 		if (!FBkmkInTable(doc = DocMother(pfeb->pffb->fvb.doc),
@@ -2861,6 +2875,9 @@ EV	*pevTop;
 	CP	cpCur, cpLim, cpNext;
 	int	dics;
 	AV	avCur;
+	#ifdef OPUS_X64
+	CHAR	cDigBlw, gfi;
+	#endif
 
 	InitPav(pav, fi);
 
@@ -2901,10 +2918,21 @@ EV	*pevTop;
 			CacheTc(wwNil, ptr2->doc, cpCur, fFalse, fFalse);
 			cpCur = vtcc.cpLim;
 
+			#ifdef OPUS_X64
+			cDigBlw = avCur.cDigBlw;
+			gfi = avCur.gfi;
+			if (FNumFromCps(ptr2->doc, vtcc.cpFirst, vtcc.cpLim,
+					&avCur.num, ppes, fFalse, &cDigBlw, &gfi))
+			#else
 			if (FNumFromCps(ptr2->doc, vtcc.cpFirst, vtcc.cpLim,
 					&avCur.num, ppes, fFalse,
 					&avCur.cDigBlw, &avCur.gfi))
+			#endif
 				{
+				#ifdef OPUS_X64
+				avCur.cDigBlw = cDigBlw;
+				avCur.gfi = gfi;
+				#endif
 				avCur.c = 1;
 
 				if (pav->c == 0 &&

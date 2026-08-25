@@ -27,6 +27,8 @@ DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 
 /* rgste and mpszgiste are both defined in strtbl.h */
 
+int WCompEngSzIste();
+
 
 /* C C H  S Z  F R O M  S Z G  I D */
 /*  Copy the string with id id in szg to sz.  Write no more than cchMax
@@ -262,7 +264,7 @@ CHAR *sz;
 */
 
 /* %%Function:WCompEngSzIste   %%Owner:peterj */
-NATIVE WCompEngSzIste (psz, iste)
+NATIVE int WCompEngSzIste (psz, iste)
 CHAR *psz;
 int iste;
 

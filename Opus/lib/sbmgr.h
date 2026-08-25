@@ -30,14 +30,18 @@
 /*****************************************************************************/
 /* Basic Types */
 
+#ifndef OPUS_X64
 typedef unsigned SB;
 typedef unsigned IB;
+#endif
 
 #ifndef HUGE
 #define HUGE huge
 #endif
 
-#ifdef SBMGR_CORRECT_HP		/* correct HP */
+#ifdef OPUS_X64
+/* The x64 compatibility layer supplies a native flat pointer. */
+#elif defined(SBMGR_CORRECT_HP)		/* correct HP */
 typedef void huge * HP;		/* generic huge pointer */
 #else
 /* for backward compatibility (until CS fixed) */
@@ -83,6 +87,9 @@ typedef struct
 #ifdef MAC
 extern SB sbMax;
 extern VOID far *mpsblpv[];
+#elif defined(OPUS_X64)
+#define sbMax ((SB)65536u)
+extern WORD PASCAL mpsbps[];
 #else /* !MAC */
 #define sbMax ((int)&_sbMax)
 extern char PASCAL _sbMax;
@@ -174,9 +181,15 @@ extern SB PASCAL sbCur2;
 extern SB _sbCur;
 #define sbCur (__FNATIVE__ ? _sbCur : SBUOP_HUGE(2, 0xe6, 0x25))
 
+#ifdef OPUS_X64
+#define SetEs(sb)	(_sbCur = (SB)(sb))
+#define ResetEs()	(_sbCur = sbDds)
+#define PresetEs()	((void)0)
+#else
 #define SetEs(sb)	VSYS_HUGE(257, (SB) (sb))
 #define ResetEs()	VSYS_HUGE(256)
 #define PresetEs()	VSYS_HUGE(258)
+#endif
 
 #define LpConvEs(pv)	LPUOP_HUGE(1, 0xea, (VOID NEAR *)(pv))
 #define HpConvEs(pv)	HpOfSbIb(sbCur, (IB)pv)
@@ -232,6 +245,19 @@ sys VOID VSYS_HUGE();
 
 /* Limited lifetime far pointer */
 #define LpConvHp(hp) LPUOP_HUGE(2,0xe6,0x2b, (HP) (hp))
+
+#ifdef OPUS_X64
+/* Segments collapse to native addresses.  Ppv values are already stable
+ * pointer-sized handle addresses in the x64 heap adapter. */
+#undef HpOfSbIb
+#undef SbOfHp
+#undef IbOfHp
+#undef LpConvHp
+#define HpOfSbIb(sb, ib) OpusHpOfSbIb((sb), (ib))
+#define SbOfHp(hp) OpusSbOfHp((const void *)(hp))
+#define IbOfHp(hp) OpusIbOfHp((const void *)(hp))
+#define LpConvHp(hp) ((void *)(hp))
+#endif
 
 /* Interpreter entry points for huge pointer routines. */
 

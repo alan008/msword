@@ -6,10 +6,13 @@
 #define cchRTFToFnMaxEmm    (24*1024)
 #define cchRTFToFnMaxNE     (8*1024)
 
+#ifndef OPUS_RARF_DEFINED
+#define OPUS_RARF_DEFINED
 struct RARF    /* RftAppendRgchtoFn parm */
 	{
 	int fn;
 	};
+#endif
 
 struct EXCR      /* EXternal Converter Record */
 	{
@@ -59,7 +62,13 @@ struct EXCR      /* EXternal Converter Record */
 #define dffOpenBiff     -3
 #define dffOpenMp       -2
 #define dffOpenWks      -1
+#ifdef OPUS_X64
+/* Parentheses prevent `dff-dffOpenMin` becoming the modern C token sequence
+ * `dff--6` after macro expansion. */
+#define dffOpenMin      (-6)
+#else
 #define dffOpenMin      -6
+#endif
 
 /* FileSaveAs formats */
 #define dffSaveNative   -7
@@ -69,7 +78,12 @@ struct EXCR      /* EXternal Converter Record */
 #define dffSaveText8    -3
 #define dffSaveText8CR  -2
 #define dffSaveRTF      -1
+#ifdef OPUS_X64
+/* Keep subtraction sites from being retokenized as the -- operator. */
+#define dffSaveMin      (-7)
+#else
 #define dffSaveMin      -7
+#endif
 
 #define DffISaveFmt(iFmt) ((iFmt)+dffSaveMin)
 #define ISaveFmtDff(dff)  ((dff)-dffSaveMin)

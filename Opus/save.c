@@ -86,6 +86,15 @@ DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 #include "saveas.hs"
 #include "saveas.sdm"
 
+#ifdef OPUS_X64
+extern int OpusWin95SaveAliasMatches();
+extern int OpusFinishWin95SaveAlias();
+extern int OpusWin95SaveAliasRequiresRtf();
+#define FWin95SaveAliasMatches(st) OpusWin95SaveAliasMatches(st)
+#else
+#define FWin95SaveAliasMatches(st) fFalse
+#endif
+
 
 #ifdef PROTOTYPE
 #include "save.cpt"
@@ -253,6 +262,7 @@ LRet:
 /* C M D   S A V E   A S */
 /* %%Function:CmdSaveAs  %%Owner:peterj */
 CMD CmdSaveAs(pcmb)
+CMB * pcmb;
 {
 	CMD cmd;
 	BOOL fDirty;
@@ -447,7 +457,7 @@ CMB *pcmb;
 	vfDeletePad = fFalse;
 
 	/* allocates Quicksave memory block, freed below */
-	cesa.fQuicksaveOK = FQuicksaveOK(doc);
+	cesa.fQuicksaveOK = FQuicksaveOk(doc);
 	cesa.doc = doc;
 	pcmb->pv = &cesa;
 
@@ -547,6 +557,13 @@ LSaveAs:
 			AssertDo(FNormalizeStFile(stT, stFile, 
 					(*hcab)->iFmt == ISaveFmtDff(dffSaveDocType) ? 
 					nfoDot : nfoNormal));
+			#ifdef OPUS_X64
+			/* The restored SDM summary-properties dialog is not part of the
+			   Win95 common-dialog path.  Do not leave Save As waiting on that
+			   hidden secondary modal; properties remain available from File. */
+			fPromptSI = fFalse;
+			PdodDoc(doc)->fPromptSI = fFalse;
+			#endif
 			}
 
 		if (pcmb->fCheck)
@@ -645,7 +662,16 @@ LSaveAs:
 
 	/*  perform the actual save */
 	PdodDoc(doc)->dop.fLockAtn = (*hcab)->fLockAnnot;
-	if (FSaveFile(stFile, doc, DffISaveFmt((*hcab)->iFmt), 
+	{
+	int dffSave = DffISaveFmt((*hcab)->iFmt);
+#ifdef OPUS_X64
+	if (OpusWin95SaveAliasRequiresRtf(stFile))
+		{
+		dffSave = dffSaveRTF;
+		(*hcab)->fQuicksave = fFalse;
+		}
+#endif
+	if (FSaveFile(stFile, doc, dffSave,
 			(*hcab)->fQuicksave, (*hcab)->fBackup, fTrue /* fReport */))
 		{
 		/*  display number of characters written in prompt */
@@ -666,6 +692,7 @@ LSaveAs:
 		cmd = cmdError;
 		StopProgressReport(hNil, pdcRestoreImmed);
 		}
+	}
 
 	vhpprSave = hNil;
 
@@ -676,6 +703,14 @@ LSaveAs:
 #endif /* DCORELOAD */
 
 LCleanup:
+	#ifdef OPUS_X64
+	if (cmd == cmdOK && pcmb->fAction &&
+			FWin95SaveAliasMatches(stFile) && PdodDoc(doc)->fn != fnNil)
+		FCloseFn(PdodDoc(doc)->fn);
+	if (!OpusFinishWin95SaveAlias(stFile,
+			cmd == cmdOK && pcmb->fAction, doc) && cmd == cmdOK)
+		cmd = cmdError;
+	#endif
 	if (cmd == cmdCancelled)
 		fGuaranteeSave = fFalse;
 
@@ -796,7 +831,9 @@ CMB * pcmb;
 	pcab->sab = 0;
 	pcab->fOptions = fFalse;
 
-	switch (TmcOurDoDlg(dlt, pcmb))
+	{
+	TMC tmc = TmcOurDoDlg(dlt, pcmb);
+	switch (tmc)
 		{
 #ifdef DEBUG
 	default:
@@ -812,9 +849,10 @@ CMB * pcmb;
 		cmd = cmdCancelled;
 		break;
 
-	case tmcOK:
-		cmd = cmdOK;
+		case tmcOK:
+			cmd = cmdOK;
 		}
+	}
 
 	pcmb->bcm = bcmSav;
 
@@ -956,8 +994,9 @@ LStayIn:
 			on the currently-on-line floppy */
 
 		if (FExistsStFile(stFile, fFalse /* fAnywhere */) &&
+				!FWin95SaveAliasMatches(stFile) &&
 				((fn = PdodDoc(pcesa->doc)->fn) == fnNil ||
-				FnFromOnLineSt(stFile) != fn))
+				FnFromOnlineSt(stFile) != fn))
 			{
 			int idResult;
 			CHAR *pch = stUser;
@@ -985,6 +1024,7 @@ LStayIn:
 			}
 
 		/*  check for overwritting foreign file */
+		if (!FWin95SaveAliasMatches(stFile))
 		switch (IdOverwriteForeign (pcesa->doc, stFile, (*hcab)->iFmt))
 			{
 		case IDYES:
@@ -1527,12 +1567,24 @@ char * sz;
 
 
 
+#ifdef OPUS_X64
+/* Counted strings normally produced by the missing localization pass. */
+csconst CHAR mpifmtstFormat[][21] =
+{
+	{ 18, 'N', 'o', 'r', 'm', 'a', 'l', ' ', 'W', 'o', 'r', 'd', ' ',
+		'f', 'o', 'r', 'm', 'a', 't' },
+	{ 20, 'W', 'o', 'r', 'd', ' ', 't', 'e', 'm', 'p', 'l', 'a', 't', 'e',
+		' ', 'f', 'o', 'r', 'm', 'a', 't' },
+	{ 10, 'p', 'l', 'a', 'i', 'n', ' ', 't', 'e', 'x', 't' },
+};
+#else
 csconst CHAR mpifmtstFormat[][] =
 {
 	StKey("Normal Word format",NormalWordFormat),
 			StKey("Word template format",WordTemplateFormat),
 			StKey("plain text",PlainText),
 };
+#endif
 
 
 
@@ -1551,7 +1603,7 @@ int iFmt;
 	CHAR szShort [ichMaxFile];
 	CHAR szFormat [cchMaxSz];
 	CHAR *rgpch[2];
-	int fn = FnFromOnLineSt (stFile);
+	int fn = FnFromOnlineSt (stFile);
 
 	if (fn == fnNil || 
 			PdodDoc (doc)->fn != fn ||
@@ -1619,7 +1671,7 @@ char * stNorm;
 		}
 
 	/*  do we have the requested file open? */
-	fn = FnFromOnLineSt(stNorm);
+	fn = FnFromOnlineSt(stNorm);
 
 	if ((docName = DocFromSt(stNorm)) != docNil && docName != doc)
 		/*  cannot save to a name in use by another document */
@@ -2873,12 +2925,21 @@ CHAR *stFile;
 int doc;
 
 {
+#ifdef OPUS_X64
+	/* The original progress-report handle can be retired by nested prompt
+	   activity while the save writer is still holding vhpprSave.  Leave the
+	   save progress field inactive on the flat port; the normal completion
+	   prompt below still reports the saved document and character count. */
+	vhpprSave = hNil;
+	return 0;
+#else
 	int nIncr = NIncrFromL(CpMacDoc(doc));
 	Assert(vhpprSave == hNil);
 	if ((vhpprSave = HpprStartProgressReport (mst, &stFile, nIncr, fFalse))
 			== hNil)
 		/* no biggie */
 		vmerr.mat = matNil;
+#endif
 }
 
 

@@ -18,7 +18,11 @@ resolutions. */
 #define ddyIconLH 3
 #ifdef WIN23
 #define dyRuler2   31    /* height of Ruler window in 1/8 char units */
+#ifdef OPUS_X64
+#define dyRuler3	15	/* compact Win95 ruler; formatting lives in the top bar */
+#else
 #define dyRuler3	28	/* height of Ruler under Win 3 */
+#endif
 #else
 #define dyRuler   31    /* height of Ruler window in 1/8 char units */
 #endif /* WIN23 */
@@ -102,6 +106,14 @@ struct MDCD  /* Memory DC Descriptor */
 		HDC             hdc;
 		struct BMI      *pbmi;
 		};
+
+#ifdef OPUS_X64
+/* These were supplied by the segmented build's native symbol table.  An
+ * explicit declaration is required on AMD64 so callers retain the complete
+ * pointer returned by the original display cache implementation. */
+struct MDCD *PmdcdCacheIdrb();
+struct MDCD *PmdcdCachePbmi();
+#endif
 
 
 struct DCIB  /* Display Context Information Block */

@@ -20,7 +20,11 @@ typedef struct
 
 typedef struct
 	{
+#ifdef OPUS_X64
+	SHORT w1, w2;
+#else
 	int w1, w2;
+#endif
 	} CMPNUMRET;
 
 /* really CmpNum returns a long */

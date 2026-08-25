@@ -161,11 +161,15 @@ CHAR    *mputsz[utMax] =
 /*  NOTE: Messages bound for this WndProc are filtered in wprocn.asm */
 
 /* %%Function:StatLineWndProc %%Owner:bryanl */
+#ifdef OPUS_X64
+LRESULT CALLBACK StatLineWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+#else
 EXPORT long FAR PASCAL StatLineWndProc(hwnd, message, wParam, lParam)
 HWND      hwnd;
 unsigned  message;
 WORD      wParam;
 LONG      lParam;
+#endif
 {
 	int isi;
 	struct RC rc, rcDummy;
@@ -264,8 +268,9 @@ LONG      lParam;
 							(dxp = rgslm[isiSep13].dxpOff - dxpSep0Gray), 1, PATCOPY );
 					PatBlt( hdc, dxpSep0Gray, dyp, dxp, 1, WHITENESS );
 			
-					PatBlt( hdc, (dxpMin = rgslm[isiSep13].dxpOff + dxpSepGray2),
-							2, (dxp = rgslm[isiSep23].dxpOff - dxpMin), 1, PATCOPY );
+					dxpMin = rgslm[isiSep13].dxpOff + dxpSepGray2;
+					dxp = rgslm[isiSep23].dxpOff - dxpMin;
+					PatBlt( hdc, dxpMin, 2, dxp, 1, PATCOPY );
 					PatBlt( hdc, dxpMin, dyp, dxp + 1, 1, WHITENESS );
 
 					/* 
@@ -277,9 +282,9 @@ LONG      lParam;
 			 		*        Sep2			 SepToggle    SepToggle
 			 		*/
 					for( isi = isiExBl3; isi < isiLast3; isi += 2 ) {
-						PatBlt( hdc, (dxpMin = rgslm[isi].dxpOff - dxpSepToggleEnd),
-								2, (dxp = rgslm[isi].dxpFld + dxpSepToggleEnd2), 
-								1, PATCOPY );
+						dxpMin = rgslm[isi].dxpOff - dxpSepToggleEnd;
+						dxp = rgslm[isi].dxpFld + dxpSepToggleEnd2;
+						PatBlt( hdc, dxpMin, 2, dxp, 1, PATCOPY );
 						PatBlt( hdc, dxpMin, dyp, dxp, 1, WHITENESS );
 					}
 					SelectObject( hdc, vdbmgDevice != dbmgEGA3  ? vhbrLtGray : vhbrGray);
@@ -839,7 +844,11 @@ int isi;
 }
 
 
+#ifdef OPUS_X64
+csconst char stForHelpPressF1[] = "\022For Help, press F1";
+#else
 csconst char stForHelpPressF1[] = StKey("For Help, press F1",ForHelpF1);
+#endif
 BOOL vfHelpPromptOn = fFalse;
 
 /* D I S P L A Y  H E L P  P R O M P T */

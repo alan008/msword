@@ -89,7 +89,7 @@ extern struct CA        caTap;
 extern char             rgchInsert[];
 extern int              ichInsert; /* Number of chars used in rgchInsert */
 extern struct FKPD      vfkpdChp;
-extern struct FKPD      vfkpdPap;
+extern struct FKPDP     vfkpdPap;
 extern struct FKPDT     vfkpdText;
 extern struct FLI       vfli;
 extern struct SEL       selCur;
@@ -208,6 +208,14 @@ TLV *ptlv;
 	CP cpLim;
 	CP dcp;
 	BOOL fSkipInval = fFalse;
+#ifdef OPUS_X64
+	/* The fast insert path updates EDL character counts in place.  That is
+	 * insufficient when a newly committed character run has taller font
+	 * metrics than the existing line: the old EDL height can survive until a
+	 * later repaint and clip both this line and the lines below it. */
+	CP cpFirstCommitted = cpInsert;
+	int cchCommitted = ichInsert;
+#endif
 #ifdef WIN
 	int cchInsert;
 #else /* MAC */
@@ -323,6 +331,11 @@ have to be updated */
 
 #ifdef WIN
 LSkipInval:
+#ifdef OPUS_X64
+	if (fEnd && cchCommitted > 0 && cpFirstCommitted != cpNil)
+		InvalCp(PcaSetDcp(&caT, selCur.doc, cpFirstCommitted,
+				(CP)cchCommitted));
+#endif
 	if (vfRecording && ptlv->fInsertLoop)
 		RecordInsert(ichInsert, ptlv);
 	if (vfRecordNext && (ptlv->fRecordBksp || fEnd))
@@ -1403,6 +1416,11 @@ LNoHyphen:
 		}
 	else
 		{
+		/* Appending just beyond the terminal display PLC must dirty the DR
+		 * itself, not only the WWD.  InvalCp3 deliberately ignores ranges
+		 * beyond the currently displayed cpMac, so without this the window
+		 * is later marked clean with no EDL for the new paragraph. */
+		pdrT->fDirty = fTrue;
 		FreePdrf(&drfFetch);
 		InvalCp(PcaSet(&caT, selCur.doc, cpMinInval, cpMinInval + 1));
 		UpdateWw(wwCur, fFalse);
@@ -1636,6 +1654,14 @@ not following in cp space (yp space already checked above) */
 /* next line is invalid if it exists (<dlMac) and
 not following in cp space or not following in yp space */
 			if (cpNextLine != vfli.cpMac ||
+#ifdef OPUS_X64
+					/* The quick-insert piece can leave the terminal PLC
+					 * boundary equal to the EOP line's cpMac even though
+					 * the insertion point is the start of a new paragraph.
+					 * Do not mark the window clean until UpdateWw has
+					 * materialized that following display line. */
+					(dl >= IMacPlc(hplcedl) && cpInsNew >= vfli.cpMac) ||
+#endif
 					(dl < IMacPlc(hplcedl) &&
 					((GetPlc(hplcedl, dl, &edl), edl.fDirty) ||
 					edl.ypTop != ypTop + vfli.dypLine)) ||

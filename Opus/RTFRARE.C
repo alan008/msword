@@ -104,7 +104,7 @@ char *PchSzRtfMove();
 
 extern struct DTR dtrRTF;  /* date time record */
 
-csconst char rgchRTF[] = {
+static csconst char rgchRTF[] = {
 	'{', '\\','r','t','f'};
 
 

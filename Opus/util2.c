@@ -146,7 +146,7 @@ int fScan;
 
 /* **** +-+utility+-+string **** */
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /*---------------------------------------------------------------------------
 -- Routine: WCompSzSrt(psz1,psz2,fCase)
 -- Description and Usage:
@@ -223,9 +223,9 @@ int fCase;
 		return -1;  /* != but *psz1 == 0; psz1 is a prefix of psz2 */
 
 } /* end of  W C o m p S z Srt  */
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* W  C O M P  C H  C H */
 /*  Compare two characters using the table in this module.  Return zero
 	if ch1 == ch2, negative if ch1 < ch2, and positive if ch1 > ch2.
@@ -239,7 +239,7 @@ CHAR ch1, ch2;
 	CHAR FAR *mpchord = vitr.fScandanavian ? mpchordScan : mpchordNorm;
 	return mpchord[ch1] - mpchord[ch2];
 }
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
 #ifdef NOASM
@@ -446,7 +446,7 @@ LNorm:
 
 
 
-csconst CHAR mpmonddom[][] =
+csconst CHAR mpmonddom[][12] =
 /* 1   2   3   4   5   6   7   8   9  10  11  12 */
 {{ 
 	31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 },
@@ -975,7 +975,7 @@ CheckEnvPending()
 
 
 /* forward declarations */
-KMP ** HKmpNew ();
+KMP ** HkmpNew ();
 CMD CmdPmtCmdKc ();
 void OkPmt();
 void CancelPmt();
@@ -1261,7 +1261,7 @@ int mmo;
 		goto LRetFailed;
 
 	/* set up the key map */
-	if ((hkmp = HKmpCreate (bcmKc != bcmNil ? 3 : 2, kmfStopHere)) == hNil)
+	if ((hkmp = HkmpCreate (bcmKc != bcmNil ? 3 : 2, kmfStopHere)) == hNil)
 		goto LRetFailed;
 	AddKeyPfn (hkmp, kcReturn, OkPmt);
 	AddKeyPfn (hkmp, kcEscape, CancelPmt);
@@ -1354,8 +1354,7 @@ void PmtCmdKc()
 /*  BOGUS Routines required to link with the SDM library */
 /*  %%Function: HbmpFromIBmp  %%Owner: bobz  */
 
-HANDLE HbmpFromIBmp(ibmp)
-int ibmp;
+HBITMAP SDMPUBLIC HbmpFromIBmp(WORD ibmp)
 {
 	Assert(fFalse);
 	return NULL;
@@ -1536,6 +1535,10 @@ struct PLSBHI ** vhplsbhi = hNil;
 
 long LcbUnusedEmm()
 {
+#ifdef OPUS_X64
+	/* Expanded-memory segments do not exist in the Win64 flat address space. */
+	return 0L;
+#else
 	long cbFarAvail = 0;
 	int isb;
 	SB sb;
@@ -1557,6 +1560,7 @@ long LcbUnusedEmm()
 			cbFarAvail += CbSizeSb(sb);
 
 	return cbFarAvail;
+#endif
 }
 
 

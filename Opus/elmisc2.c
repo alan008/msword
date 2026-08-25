@@ -531,7 +531,7 @@ EL WElOutlineLevel()
 	if (!(*hwwdCur)->fOutline)
 		return 0;
 
-	if (!FUpdateHplcPad(selCur.doc))
+	if (!FUpdateHplcpad(selCur.doc))
 		RtError(rerrOutOfMemory);
 
 	if ((lvl = LvlFromDocCp(selCur.doc, selCur.cpFirst)) == lvlMax)
@@ -563,7 +563,7 @@ BOOL fAll;	/* include all built-in styles */
 	docNil and return RtError(rerrModeError)
 	if check is true */
 
-	GenLBStyMapForDoc(doc, fAll, fFalse);
+	GenLbStyMapForDoc(doc, fAll, fFalse);
 	return vistLbMac;
 }
 
@@ -621,7 +621,7 @@ BOOL fAll;	/* include all built-in styles */
 			}
 
 		istLbMacSav = vistLbMac;
-		GenLBStyMapForDoc(doc, fAll, fTrue);
+		GenLbStyMapForDoc(doc, fAll, fTrue);
 		wCount--;	/* Since Lb map is zero-based */
 		if (wCount >= vistLbMac)
 			{
@@ -796,12 +796,12 @@ int i;
 EL NUM NumElAbsNum(num)
 NUM num;
 {
-	CMPNUMRET cmp;
+	CMPNUMUN cmp;
 
 	LdiNum(&num);
 	CNumInt(0);
-	cmp = CmpNum();
-	if (cmp.w2 >= 0)
+	cmp.l = CmpNum();
+	if (cmp.cnr.w2 >= 0)
 		return num;
 
 	LdiNum(&num);
@@ -816,13 +816,13 @@ NUM num;
 EL int IntElSgnNum(num)
 NUM num;
 {
-	CMPNUMRET cmp;
+	CMPNUMUN cmp;
 
 	LdiNum(&num);
 	CNumInt(0);
-	cmp = CmpNum();
+	cmp.l = CmpNum();
 
-	return cmp.w2;
+	return cmp.cnr.w2;
 }
 
 
@@ -1095,8 +1095,8 @@ AD ad;
 * EL procedure ShowAll [On].
 */
 
-/* %%Function:ELShowAll %%Owner:bradch */
-ELShowAll(fOn)
+/* %%Function:ElShowAll %%Owner:bradch */
+ElShowAll(fOn)
 BOOL fOn;
 {
 	Assert( wwCur != wwNil );
@@ -1349,7 +1349,11 @@ NUM numPos;
 		return jcLeft; /* default tab stop */
 	else
 		{
+		#ifdef OPUS_X64
+		*(unsigned char *)&tbd = (unsigned char)vpapFetch.rgtbd[itbd];
+		#else
 		tbd = vpapFetch.rgtbd[itbd];
+		#endif
 		return tbd.jc;	/* Tab Type code */
 		}
 }
@@ -1374,7 +1378,11 @@ NUM numPos;
 
 	if (itbd >= 0)	/* tbd's are zero-based */
 		{
+		#ifdef OPUS_X64
+		*(unsigned char *)&tbd = (unsigned char)vpapFetch.rgtbd[itbd];
+		#else
 		tbd = vpapFetch.rgtbd[itbd];
+		#endif
 		switch (tbd.tlc)
 			{
 		case tlcNone:
@@ -1718,8 +1726,8 @@ int dy;
 }
 
 
-/* %%Function:ElVLine %%Owner:bradch */
-EL ElVLine(ddl)
+/* %%Function:ElVline %%Owner:bradch */
+EL ElVline(ddl)
 int ddl;
 {
 	extern void ScrollUp();

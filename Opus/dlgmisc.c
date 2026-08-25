@@ -2136,6 +2136,20 @@ CHAR    stDest[];
 PromptUserName()
 {
 	CHAR sz [ichMaxBufDlg];
+#ifdef OPUS_X64
+	DWORD cch;
+
+	/* The Win16 SDM dialog template is not directly consumable by Win32.
+	   Seed the same original PREF fields from the current Windows account so
+	   first-run startup can continue until the SDM template is translated. */
+	cch = GetEnvironmentVariableA("USERNAME", sz, sizeof(sz));
+	if (cch == 0 || cch >= sizeof(sz))
+		lstrcpynA(sz, "Windows User", sizeof(sz));
+	SzToSt(sz, vpref.stUsrName);
+	GetInitials(vpref.stUsrName, vpref.stUsrInitl);
+	ForceKeyboardSpeed();
+	return;
+#else
 	CMB cmb;
 	CHAR dlt [sizeof (dltUserName)];
 
@@ -2171,6 +2185,7 @@ PromptUserName()
 
 LRet:
 	FreeCab(cmb.hcab);
+#endif
 }
 
 

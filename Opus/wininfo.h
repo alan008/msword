@@ -11,7 +11,11 @@
 #define IDWWW      0
 
 /* Icon Bar window */
+#ifdef OPUS_X64
+#define CBWEICONBAR     sizeof(LONG_PTR)
+#else
 #define CBWEICONBAR     2
+#endif
 #define IDWIBHIBS       0
 
 /* Dde Channel window (used for communication, never shown) */
@@ -19,7 +23,11 @@
 #define IDWDDECHNLDCL   0
 
 #define CBWEFEDT        sizeof(char **)
+#ifdef OPUS_X64
+#define CBWESTATICEDIT  16
+#else
 #define CBWESTATICEDIT  8
+#endif
 
 #define CBWEBMI 	8
 #define IDWBMIIDRB      0

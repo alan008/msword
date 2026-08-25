@@ -45,6 +45,12 @@ DEBUGASSERTSZ		 /* WIN - bogus macro for assert string */
 				StrBltRow(ppc, *(char **)&(lpbSrc), *(char **)&(lpbDst))
 #endif
 
+#ifdef OPUS_X64
+typedef BYTE FAR *PATPTR;
+#else
+typedef WORD PATPTR;
+#endif
+
 /*  %%Function:  TranslateBitmap  %%Owner:  bobz       */
 
 
@@ -179,7 +185,7 @@ PICT	**hpc;
 	FAR	*lpbDstT,
 	FAR	*lpbDstFirst,
 	FAR	*lpbDstFirstT;
-	WORD		psPat;
+	PATPTR		psPat;
 	BOOL		fAbort;
 
 	ppc = *hpc;
@@ -197,7 +203,11 @@ PICT	**hpc;
 	Assert(crwDst > 0);
 	fColorToMono = ppc->fColorDither || ppc->fGrayDither;
 	if (fColorToMono)
+		#ifdef OPUS_X64
+		psPat = LpLockHp(hpbPat = HpOfSbIb(ppc->sbPat, 0));
+		#else
 		psPat = PsOfLp(LpLockHp(hpbPat = HpOfSbIb(ppc->sbPat, 0)));
+		#endif
 
 	/* compute crwRep and wRowRem for first row */
 	wRowRem = ((long)ppc->wRowDelta * ((long)(int)ppc->irwInMic+1))
@@ -316,7 +326,7 @@ PICT		**hpc;
 	FAR	*lpbDst,
 	FAR	*lpbSrcT,
 	FAR	*lpbDstT;
-	WORD		psPat;
+	PATPTR		psPat;
 	BOOL		fAbort;
 	Debug(int	crwDst);
 
@@ -330,7 +340,11 @@ PICT		**hpc;
 
 	fColorToMono = ppc->fColorDither || ppc->fGrayDither;
 	if (fColorToMono)
+		#ifdef OPUS_X64
+		psPat = LpLockHp(hpbPat = HpOfSbIb(ppc->sbPat, 0));
+		#else
 		psPat = PsOfLp(LpLockHp(hpbPat = HpOfSbIb(ppc->sbPat, 0)));
+		#endif
 
 	/* Pass 1 -- vertical compression */
 
@@ -456,7 +470,7 @@ PICT		**hpc;
 	FAR	*lpbDst,
 	FAR	*lpbSrcT,
 	FAR	*lpbDstT;
-	WORD		psPat;
+	PATPTR		psPat;
 	unsigned	cbIntermediate;
 	BYTE		rgicoSav[16];			/* save real values here */
 	int			cbitRepNormT,			/* ...while we munge around */
@@ -475,7 +489,11 @@ PICT		**hpc;
 	cbRowOut = ppc->cbRowOut;
 	fColorToMono = ppc->fColorDither || ppc->fGrayDither;
 	if (fColorToMono)
+		#ifdef OPUS_X64
+		psPat = LpLockHp(hpbPat = HpOfSbIb(ppc->sbPat, 0));
+		#else
 		psPat = PsOfLp(LpLockHp(hpbPat = HpOfSbIb(ppc->sbPat, 0)));
+		#endif
 
 
 	/* Pass 1 -- horizontal compression */
@@ -626,7 +644,7 @@ Done:
 
 
 
-#ifdef SLOW_STRBLT
+#if defined(SLOW_STRBLT) || defined(OPUS_X64)
 
 /*  %%Function:  SlowStrBltRow  %%Owner:  bobz       */
 
@@ -749,6 +767,24 @@ FAR	*lpbDst;
 			}
 		}
 }
+
+
+#ifdef OPUS_X64
+/* Keep the C++ GRBITX translation independent of the K&R-era private PICT
+ * layout while still giving it the exact values used by this source file. */
+void C_GetMonoStrBltInfo(ppc, rgw)
+PICT *ppc;
+unsigned *rgw;
+{
+	rgw[0] = ppc->cplIn;
+	rgw[1] = ppc->cplOut;
+	rgw[2] = ppc->cbPlane;
+	rgw[3] = ppc->vtExt.h;
+	rgw[4] = ppc->pixExt.h;
+	rgw[5] = ppc->cbitRepNorm;
+	rgw[6] = ppc->wBitDelta;
+}
+#endif
 
 
 #endif

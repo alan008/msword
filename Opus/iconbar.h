@@ -19,12 +19,26 @@ struct IBID /* Icon Bar Item Description */
 	int		fLatch : 1;	/* if a toggle button, does it latch down when pressed? */
 	int		fComposite : 1;	/* composite bitmap? */
 	int     iibb : 8;   /* item index */
+#ifdef OPUS_X64
+	/*
+	 * The 16-bit compiler treated sz[] as a zero-width initializer slot
+	 * followed by the fixed descriptor fields.  A native pointer preserves
+	 * the source descriptors without relying on that obsolete extension.
+	 */
+	const CHAR *sz;
+	int     x;          /* idrb */
+	int     y;          /* idcb/tmc */
+	int     dx;         /* cbDlt */
+	int     dy;         /* cabi */
+	BCM     bcm;
+#else
 	CHAR    sz[];       /* text */
 	int     x;          /* idrb */ 
 	int     y;          /* idcb/tmc */
 	int     dx;         /* cbDlt */
 	int     dy;         /* cabi */
 	BCM     bcm;
+#endif
 	};
 
 struct IBD /* Icon Bar Description */
@@ -37,7 +51,12 @@ struct IBD /* Icon Bar Description */
 	int     :1;
 		int     :8;             /* Pad to put following elements on even-byte boundaries */
 	PFN     pfn;            /* call back function */
+#ifdef OPUS_X64
+	/* Largest checked-in icon bar has fewer than 32 item descriptors. */
+	struct IBID rgibid[32];
+#else
 	struct IBID rgibid[];
+#endif
 	};
 /* run time icon bar structures */
 
@@ -97,7 +116,11 @@ struct IBID /* Icon Bar Item Description */
 	{
 	int     ibit : 8;   /* item type */
 	int     iibb : 8;   /* item index */
+#ifdef OPUS_X64
+	const CHAR *sz;     /* native replacement for the Win16 sz[] slot */
+#else
 	CHAR    sz[];       /* text */
+#endif
 	int     x;          /* idrb */ 
 	int     y;          /* idcb/tmc */
 	int     dx;         /* cbDlt */
@@ -114,7 +137,11 @@ struct IBD /* Icon Bar Description */
 	int     :2;
 		int     :8;             /* Pad to put following elements on even-byte boundaries */
 	PFN     pfn;            /* call back function */
+#ifdef OPUS_X64
+	struct IBID rgibid[32];
+#else
 	struct IBID rgibid[];
+#endif
 	};
 
 
@@ -176,7 +203,11 @@ struct IBS /* Icon Bar Structure */
 	{
 	HWND    hwnd;
 	PFN     pfn;
+#ifdef OPUS_X64
+	UINT_PTR wRef;       /* pointer-sized user data */
+#else
 	WORD    wRef;       /* user data */
+#endif
 	int     ibc : 4;
 	int     : 12;       /* Pad to put following elements on even-byte boundaries */
 	int     iibbDlg;
@@ -301,11 +332,19 @@ extern  struct GRPFIBIT     mpibitgrpf[];
 
 HWND HwndCreateIconBar();
 NATIVE struct IBB *PibbFromHibsIibb();
+#ifdef OPUS_X64
+NATIVE UINT_PTR WRefFromHwndIb();
+#else
 NATIVE WORD WRefFromHwndIb();
+#endif
 HWND HwndCusFromHwndIibb();
 
 
+#ifdef OPUS_X64
+#define HibsFromHwndIb(hwnd) ((HIBS)GetWindowLongPtr((hwnd),IDWIBHIBS))
+#else
 #define HibsFromHwndIb(hwnd) ((HIBS)GetWindowWord(hwnd,IDWIBHIBS))
+#endif
 #define BltIbd(ibdSrc,pibdDest) \
 		bltbx((CHAR FAR *)&ibdSrc,(CHAR FAR *)pibdDest,sizeof(ibdSrc))
 

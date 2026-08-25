@@ -141,7 +141,11 @@ struct LNG
 	{
 	CHAR ch1;
 	CHAR ch2;
+#ifdef OPUS_X64
+	CHAR sz[cbszLangMax];
+#else
 	CHAR sz[];
+#endif
 };
 
 csconst struct LNG rglng[] = 
@@ -162,7 +166,7 @@ csconst struct LNG rglng[] =
 	0x50, 0x42, "Portugu\352s (BR)",	     /*  13 - Brazilian Portuguese */
 	0x50, 0x54, "Portugu\352s (POR)",	     /*  14 - European Portuguese  */
 	0x45, 0x41, "Macquarie",	     /*	 15 - Australian English   */
-	0x43, 0x53, "Catalán"		     /*  16 - Catalan Spanish	  */
+	0x43, 0x53, "CatalÃ¡n"		     /*  16 - Catalan Spanish	  */
 	};
 
 
@@ -176,6 +180,8 @@ CHAR 		**hszUserDict = hNil;
 LGC		lgcCur = { 
 	0 };	/* dict to try first, to avoid slow 
 	scan; assume american dict to start off */
+
+EXPORT WORD WDDLBoxSpellMDict();
 
 
 /* ****
@@ -1577,7 +1583,7 @@ CheckFile:
 					if (fNotFound != 0)
 						return fFalse;
 
-					if ((ilng = ILngFromCh1Ch2(
+					if ((ilng = IlngFromCh1Ch2(
 							vpspv->FindFile.szFileName [ichLexCh1],
 							vpspv->FindFile.szFileName [ichLexCh2])) != ilngNil)
 						{
@@ -1633,7 +1639,7 @@ LGC *plgc;
 				return fFalse;
 			}
 		cbPath = (vpspl->stPath [0] -= stFind [0] );
-		lgc.ilng = ILngFromCh1Ch2( vpspl->stPath [cbPath + ichLexCh1 + 1], 
+		lgc.ilng = IlngFromCh1Ch2( vpspl->stPath [cbPath + ichLexCh1 + 1], 
 				vpspl->stPath [cbPath + ichLexCh2 + 1] );
 		if (lgc.ilng == ilngNil)
 			return fFalse;
@@ -1681,8 +1687,8 @@ char stLex[];
 }
 
 
-/* %%Function:ILngFromCh1Ch2 %%Owner:bryanl */
-ILngFromCh1Ch2( ch1, ch2 )
+/* %%Function:IlngFromCh1Ch2 %%Owner:bryanl */
+IlngFromCh1Ch2( ch1, ch2 )
 CHAR ch1, ch2;
 {
 	int ilng;

@@ -17,20 +17,35 @@
 typedef struct _fd
 	{
 	int	(*pfnFAbstEnum)();
+#ifdef OPUS_X64
+	CHAR	stzName[128];
+	CHAR	stzSyntax[128];
+	CHAR	stzHelp[128];
+#else
 	CHAR	stzName[];
 	CHAR	stzSyntax[];
 	CHAR	stzHelp[];
+#endif
 	}	FD;
 
 typedef struct _aelp
 	{
+#ifdef OPUS_X64
+	CHAR	stzInstName[128];
+	CHAR	stzInstActual[128];
+#else
 	CHAR	stzInstName[];
 	CHAR	stzInstActual[];
+#endif
 	}	AELP;
 
 typedef struct _aepic
 	{
+#ifdef OPUS_X64
+	CHAR	stzPic[128];
+#else
 	CHAR	stzPic[];
+#endif
 	}	AEPIC;
 
 

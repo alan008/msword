@@ -133,11 +133,15 @@ extern int              vfTableKeymap;
 
 
 /* %%Function:AppWndProcAct %%Owner:chic */
+#ifdef OPUS_X64
+LRESULT AppWndProcAct(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+#else
 long AppWndProcAct(hwnd, message, wParam, lParam)
 HWND      hwnd;
 unsigned  message;
 WORD      wParam;
 LONG      lParam;
+#endif
 {
 
 	switch (message)
@@ -1234,7 +1238,7 @@ extern KMP ** hkmpCur;
 extern KMP ** hkmpBase;
 extern MSG vmsgLast;
 extern struct WWD ** hwwdCur;
-extern vgrfMenukeysAreDirty;
+extern vgrfMenuKeysAreDirty;
 
 
 
@@ -1323,7 +1327,7 @@ KMP ** hkmpRemove;
 	if (hkmpRemove == hNil)
 		return fFalse;
 
-	vgrfMenukeysAreDirty = 0xffff;
+	vgrfMenuKeysAreDirty = 0xffff;
 
 	if (hwwdCur != hNil && hkmpRemove == (*hwwdCur)->hkmpCur)
 		(*hwwdCur)->hkmpCur = (*hkmpRemove)->hkmpNext;

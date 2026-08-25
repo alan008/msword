@@ -90,7 +90,7 @@ csconst int mpffnw [] =
 #define NfcFromFfn(ffn) (mpffnw [ffn])
 
 #define cchMaxDateStr           10
-csconst CHAR rgszMonths[][] = 
+csconst CHAR rgszMonths[][cchMaxDateStr] = 
 {
 	SzKey("january",january),
 			SzKey("february",february),
@@ -109,7 +109,7 @@ csconst CHAR rgszMonths[][] =
 
 #define iszMonthMax     12
 
-csconst CHAR rgszDays[][] = 
+csconst CHAR rgszDays[][cchMaxDateStr] = 
 {
 	SzKey("Sunday",Sunday),
 			SzKey("Monday",Monday),
@@ -2109,7 +2109,7 @@ lblAMPM:
 }
 
 
-csconst CHAR	rgszDefTpl[][] = {
+csconst CHAR	rgszDefTpl[][6] = {
 	szTplTime12Def,
 			szTplTime24Def,
 			szTplMDYDef,
@@ -2129,7 +2129,7 @@ int	cchMax;
 }
 
 
-csconst CHAR rgszQuotePic[][] = {
+csconst CHAR rgszQuotePic[][7] = {
 		{ chFldPicMonth,    chFldPicDay,      chFldPicYear,
 	chFldPicHour,     chFldPicMinute,   '\0' },
 	
@@ -2380,7 +2380,7 @@ int	cDigBlwDec;
 
 
 
-csconst CHAR mpmonddom[][] =
+static csconst CHAR mpmonddom[][12] =
 /* 1   2   3   4   5   6   7   8   9  10  11  12 */
 {{ 
 	31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 },
@@ -2436,7 +2436,7 @@ CHAR FAR *szCS;
 #define sepIntl1St4 6
 #define cSepMax 8
 
-csconst CHAR rgstSepIntl[][] = {
+csconst CHAR rgstSepIntl[][4] = {
 	rgstSepIntlDef};
 
 

@@ -265,7 +265,7 @@ in the second section of this file.
 /* for FAbstEnumTimeInst */
 #define rgaepicTimeDef {						\
 	{'\006', chPicHourHldr, chTimeSepHldr, chPicMinHldr, ' ',	\
-		chPicAPDUCHldr, '\0'}						\
+		chPicAPDUCHldr, '\0'},						\
 	{'\004', chPic24HourHldr, chTimeSepHldr, chPicMinHldr, '\0'}}
 #define iaepicTimeMax		2
 

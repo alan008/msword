@@ -124,6 +124,9 @@ int     DoRtfTableRowEnd();
 int     TrnsfrmTxt(), TrnsfrmTcf(), TrnsfrmTcl();
 int     ChngToRdsXeTc(), ChngToRdsXeRT();
 
+#ifdef OPUS_X64
+__declspec(selectany)
+#endif
 csconst (*rgpfnRtfActions[])() =
 		{
 		ChngToRdsHdr, ChngToRdsPic, ChngToRdsPrivate1,
@@ -160,10 +163,14 @@ csconst int rgicoNew [icoMax] =
 
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 #ifdef RTFSUBS  /* this only goes in rtfsubs.c */
 
+#ifdef OPUS_X64
+csconst char * const rgszRtfSym[] =
+#else
 csconst char rgszRtfSym[][] =
+#endif
 
 		/* Table of rtf keywords - must be sorted */
 
@@ -469,7 +476,7 @@ csconst char rgszRtfSym[][] =
 
 #endif /* RTFSUBS */
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
 /* id's corresponding to keywords defined above. Must be kept in sync! */
@@ -1251,7 +1258,7 @@ csconst struct RSYM rgrsymWord[] =
 /* iszRTFtab        */ {0,                fFalse, racSpecCharAct, ipfnTab},
 /* iszRTFtb         */ {0,                fFalse, racChngProp,    irrbRtb},
 /* iszRTFtc         */ {rdsTc,            fTrue,  racChngDest,    ipfnRdsXeTc},
-/* iszRTFtcelld     */ {0,                fFalse, racChngProp,    irrbRtcelld}
+/* iszRTFtcelld     */ {0,                fFalse, racChngProp,    irrbRtcelld},
 /* iszRTFtcf        */ {0,                fFalse, racSpecCharAct, ipfnTrnsfrmTcf},
 /* iszRTFtcl        */ {0,                fFalse, racSpecCharAct, ipfnTrnsfrmTcl},
 /* iszRTFtemplate   */ {rdsTemplate,      fTrue,  racChngDest,    ipfnRdsNewStd},
@@ -1352,7 +1359,9 @@ csconst struct RSYM rgrsymWord[] =
 	different values of a field; e.g. underline
 */
 
-csconst int rgmpvalisz[][] =
+/* Modern C requires every array dimension after the first.  The generated
+ * fan-out table has 17 rows and a maximum of 9 keyword ids per row. */
+csconst int rgmpvalisz[17][9] =
 	{
 	/* mpjcisz[] */      {iszRTFql, iszRTFqc, iszRTFqr, iszRTFqj},
 	/* mpbrclisz[] */    {iszRTFbrdrs, iszRTFbrdrth, iszRTFbrdrdb, iszRTFbrdrsh},
@@ -1473,7 +1482,13 @@ csconst struct RRB rgrrbWord[] =
 /* irrbRlandscape */    { rrbaBit,  pgcDoc,  ibitDfWide, iwordDfWide },
 /* irrbRhyphhotz */     { rrbaWord, pgcDoc,  dof(dxaHotZ), 360 },
 /* irrbRrevisions */    { rrbaBit,  pgcRibl, ibitRfRevisions, iwordRfRevisions },
+#ifdef OPUS_X64
+/* MSVC does not permit offsetof/address-of on a bit-field.  irmBar begins in
+ * the allocation unit two ints before the first non-bit-field DOP member. */
+/* irrbRrevbar */       { rrbaByte, pgcDoc,  offset(DOP, yaPage) - 2 * sizeof(int), irmBarDef },
+#else
 /* irrbRrevbar */       { rrbaByte, pgcDoc,  dof(irmBar), irmBarDef },
+#endif
 /* irrbRrevprop */      { rrbaSpec, pgcDoc,  0, irmPropsDef },
 /* irrbRmakebackup */   { rrbaBit,  pgcDoc,  ibitDfBackup, iwordDfBackup },
 /* irrbRmargmirror */   { rrbaBit,  pgcDoc,  ibitDfMirrorMargins, iwordDfMirrorMargins},

@@ -234,6 +234,21 @@ struct SI3   /*  Statline Item for Win 3 */
 	that that field can take on are listed in order.  The isz's below
 	are used for multiple-string indexed text fields. */
 
+#ifdef OPUS_X64
+csconst CHAR rgstStatLine[][5] = {"\004 Pg ",
+				"\004Sec ",
+				"\001/",
+				"\003At ",
+				"\003Ln ",
+				"\004Col ",
+				"\003EXT",
+				"\003COL",
+				"\004CAPS",
+				"\003NUM",
+				"\003OVR",
+				"\003MRK",
+				"\003REC" };
+#else
 csconst CHAR rgstStatLine[][] = {StKey(" Pg ",Pg),
 				StKey("Sec ",Sec),
 				StKey("/",SlashFoo),
@@ -247,8 +262,24 @@ csconst CHAR rgstStatLine[][] = {StKey(" Pg ",Pg),
 				StKey("OVR",OVR),
 				StKey("MRK",MRK),
 				StKey("REC",REC) };
+#endif
 #ifdef WIN23
 
+#ifdef OPUS_X64
+csconst CHAR rgstStatLine3[][5] = {"\002Pg",
+				"\003Sec",
+				"\001/",
+				"\002At",
+				"\002Ln",
+				"\003Col",
+				"\003EXT",
+				"\003COL",
+				"\004CAPS",
+				"\003NUM",
+				"\003OVR",
+				"\003MRK",
+				"\003REC" };
+#else
 csconst CHAR rgstStatLine3[][] = {StKey("Pg",Pg3),
 				StKey("Sec",Sec3),
 				StKey("/",SlashFoo3),
@@ -262,6 +293,7 @@ csconst CHAR rgstStatLine3[][] = {StKey("Pg",Pg3),
 				StKey("OVR",OVR3),
 				StKey("MRK",MRK3),
 				StKey("REC",REC3) };
+#endif
 
 #endif /* WIN23 */
 /*  rgsi: 

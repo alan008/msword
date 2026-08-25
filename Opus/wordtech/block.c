@@ -669,9 +669,10 @@ struct SELS *psels;
 				ypLim);
 
 		/* We need to confine this to the dr bounds */
-		drcp = rc;
-		drcp.dxp -= drcp.xp;
-		drcp.dyp -= drcp.yp;
+		drcp.xp = rc.xpLeft;
+		drcp.yp = rc.ypTop;
+		drcp.dxp = rc.xpRight - rc.xpLeft;
+		drcp.dyp = rc.ypBottom - rc.ypTop;
 
 
 		ClipRectFromDr(hwwd, hwwd, idr, &drcp, &rc);

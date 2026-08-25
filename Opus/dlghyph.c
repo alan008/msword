@@ -1020,8 +1020,8 @@ WORD	wParam;
 		{
 	case tmmCreate:
 		Assert(hwndStaticEdit == NULL);
-		hInst = (HANDLE) GetWindowWord(hwndDlg, GWW_HINSTANCE);
-		hwndStaticEdit = (WORD)CreateWindow(
+		hInst = (HANDLE) GetWindowLongPtr(hwndDlg, GWLP_HINSTANCE);
+		hwndStaticEdit = CreateWindow(
 				(LPSTR)szClsStaticEdit,
 				(LPSTR)NULL,
 				WS_CHILDWINDOW | WS_VISIBLE |
@@ -1033,14 +1033,14 @@ WORD	wParam;
 			{
 			return fFalse;
 			}
-		if (FNoHeap(GetWindowWord(hwndStaticEdit, IDSEDITDSCRP)))
+		if (FNoHeap((struct UTXD **) GetWindowLongPtr(hwndStaticEdit, IDSEDITDSCRP)))
 			{
 			DestroyWindow( hwndStaticEdit );
 			return fFalse;
 			}
 
-		SetWindowLong(hwndStaticEdit, GWL_WNDPROC,
-				lpprocStaticEditWndProc);
+		SetWindowLongPtr(hwndStaticEdit, GWLP_WNDPROC,
+				(LONG_PTR) lpprocStaticEditWndProc);
 		break;
 	case tmmPaint:
 		Assert(hwndStaticEdit != NULL);
@@ -1095,7 +1095,7 @@ LONG		lParam;
 #endif
 
 	stl = GetWindowLong(hwnd, GWL_STYLE);
-	hutxd = GetWindowWord(hwnd, IDSEDITDSCRP);
+	hutxd = (struct UTXD **) GetWindowLongPtr(hwnd, IDSEDITDSCRP);
 
 
 #ifdef DEBUG
@@ -1119,7 +1119,7 @@ LONG		lParam;
 				/* this must be the first thing we do under WM_CREATE */
 				SendMessage(vhwndCBT, WM_CBTNEWWND, hwnd, 0L);
 
-			SetWindowWord(hwnd, IDSEDITDSCRP, NULL);
+			SetWindowLongPtr(hwnd, IDSEDITDSCRP, (LONG_PTR) NULL);
 			if ((hdc = GetDC(hwnd)) == NULL)
 				{
 				return 0L;	/* return val ignored but null hutxd cues caller */
@@ -1141,7 +1141,7 @@ LONG		lParam;
 				hutxd = HAllocateCw(cwUTXD);
 				}}
 
-			SetWindowWord(hwnd, IDSEDITDSCRP, hutxd);
+			SetWindowLongPtr(hwnd, IDSEDITDSCRP, (LONG_PTR) hutxd);
 			if (FNoHeap(hutxd))
 				{
 				return 0L; 	/* return value ignored, but creator catches it */
@@ -1243,7 +1243,7 @@ LKillT:
 					    if (hdlgSave != hdlgNull)
 							{
 							hdlgSave = HdlgSetCurDlg(hdlgSave);
-							EnableTmc((TMC) GetWindowWord(hwnd, GWW_ID),
+							EnableTmc((TMC) GetDlgCtrlID(hwnd),
 								(*hutxd)->stText[0]);
 							}
 						HdlgSetCurDlg(hdlgSave);
@@ -1293,7 +1293,7 @@ LKillT:
 					    if (hdlgSave != hdlgNull)
 							{
 							hdlgSave = HdlgSetCurDlg(hdlgSave);
-							EnableTmc((TMC) GetWindowWord(hwnd, GWW_ID),
+							EnableTmc((TMC) GetDlgCtrlID(hwnd),
 								(*hutxd)->stText[0]);
 							}
 						HdlgSetCurDlg(hdlgSave);
@@ -1369,7 +1369,7 @@ LKillT:
 			    if (hdlgSave != hdlgNull)
 					{
 					hdlgSave = HdlgSetCurDlg(hdlgSave);
-					SetFocusTmc((TMC) GetWindowWord(hwnd, GWW_ID));
+					SetFocusTmc((TMC) GetDlgCtrlID(hwnd));
 					}
 				HdlgSetCurDlg(hdlgSave);
 				}
@@ -1435,7 +1435,7 @@ LONG    lParam;
 		{
 		struct UTXD **hutxd;
 
-		hutxd = GetWindowWord(hwnd, IDSEDITDSCRP);
+		hutxd = (struct UTXD **) GetWindowLongPtr(hwnd, IDSEDITDSCRP);
 		return (FToggleCaretHyp(hwnd, hutxd));
 		}
 	else  /* SES_DDL */		

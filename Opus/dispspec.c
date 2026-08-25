@@ -191,7 +191,7 @@ int dxp;
 
 	if ((dxp = min(dxp,
 			(pwwd->fPageView ? 
-			max(xeLeftPage(ww), DxOfRc(&pwwd->rcePage) - dxpDisp + dxpGrayOutsideSci) :
+			max(XeLeftPage(ww), DxOfRc(&pwwd->rcePage) - dxpDisp + dxpGrayOutsideSci) :
 			DxsFromDxa(pwwd, xaRightMaxSci) - dxpDisp)
 			+ pwwd->xhScroll)) <= 0)
 		/* would scroll too far */
@@ -313,7 +313,7 @@ struct RC *prcClip;
 
 	switch (puls->kul)
 		{
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 	default:            
 		Assert( fFalse );
 	case kulNone:       
@@ -343,7 +343,7 @@ LRet:
 }
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* E n d  U L  P a s t */
 /* Terminate underline; limit underline to not past vfli.ichSpace3
 	given current ich and corresponding xp */
@@ -362,7 +362,7 @@ struct RC *prcClip;
 }
 
 
-#endif /* DEBUG */
+#endif /* DEBUG || OPUS_X64 */
 
 
 #define	cdywFatLine	2

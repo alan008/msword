@@ -128,6 +128,10 @@ extern struct DBS       vdbs;
 
 extern struct PREF      vpref;
 extern struct PRI       vpri;
+#ifdef OPUS_X64
+extern int OpusUnicodeExtTextOut();
+extern int OpusUnicodeHasRange();
+#endif
 
 extern int		vlm;
 extern int              vfPrvwDisp;
@@ -280,7 +284,7 @@ end underline:
 
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64_DISPLAY_C)
 /* D I S P L A Y  F L I */
 /* Display formatted line in window pwwd at line dl. ypLine is bottom of
 the line. */
@@ -375,7 +379,11 @@ int		ww, idr, dl, ypLine;
 #endif /* WIN */
 
 	Debug(grpfvisi = PwwdWw(ww)->grpfvisi);
+#ifdef OPUS_X64
+	Assert(vfli.grpfvisi.w == grpfvisi.w);
+#else
 	Assert((int) vfli.grpfvisi == (int) grpfvisi);
+#endif
 
 	/* fake x coordinates in edl for erase and clip rectangle */
 	/* then transform into w's.  Intersect with rcwDisp */
@@ -513,9 +521,28 @@ LSplat2:
 			rcw.ywBottom = max(rcw.ywTop, rcw.ywBottom - dyFrameLine);
 		}
 
+	#ifdef OPUS_X64
+		{
+		int iPageClip = 0;
+		/* The native continuous-page shell keeps rcePage in client pixel
+		   coordinates.  Some legacy opaque-line erases widen their rectangle
+		   after ClipRectFromDr, which can otherwise paint white bands into the
+		   gray workspace.  A real DC clip is the final safety boundary. */
+		if (pwwd->fPageView && (iPageClip = SaveDC(hdc)) != 0)
+			IntersectClipRect(hdc, pwwd->rcePage.xeLeft,
+					pwwd->rcePage.yeTop, pwwd->rcePage.xeRight,
+					pwwd->rcePage.yeBottom);
+		DisplayFliCore(ww, rcw,
+				dxpToXw + /* aesthetic fudge */ (fWin ? 0 : vsci.dxpBorder),
+				rcwErase.ywBottom);
+		if (iPageClip != 0)
+			RestoreDC(hdc, iPageClip);
+		}
+	#else
 	DisplayFliCore(ww, rcw,
 			dxpToXw + /* aesthetic fudge */ (fWin ? 0 : vsci.dxpBorder),
 			rcwErase.ywBottom);
+	#endif
 
      /* edl may have changed in drawing picture in displayflicore. Update. */ 
 	GetPlc(hplcedl, dl, &edl);
@@ -682,7 +709,7 @@ struct RC *prcwClip;
 #endif /* NOASM */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64_DISPLAY_C)
 /* D I S P L A Y  F L I  C O R E */
 /* paint line described by vfli onto DC hdc, at coordinates described
 	by *pptPen. There is no need to paint beyond rcClip.
@@ -952,7 +979,7 @@ int		dxpToXw, ywLine;
 			ptPen.xp = xpNew;
 			ptPen.yp = ypNew;
 			fNoSkip = vfli.fPrint;
-			(char *) pchr += chrmFormula;
+			(char *) pchr += cbCHRF;
 			}
 		else  if (chrm == chrmFormatGroup)
 			{
@@ -967,7 +994,7 @@ int		dxpToXw, ywLine;
 				}
 			/* note that rcOpaque and rcErase will no
 				longer change (rcErase not used) */
-			(char *) pchr += chrmFormatGroup;
+			(char *) pchr += cbCHRFG;
 			}
 		else  /*if (chrm == chrmEnd)*/
 			
@@ -1233,13 +1260,26 @@ LDacNop:
 	 				else
 						{
 LRealExtTextOut:
-	 					ExtTextOut(hdc, xp, yp,
-	 						eto, 			/* action bits */
-	 						fRcAdjusted ? (LPRECT)&rcAdjusted :
-	 						(LPRECT)&rcOpaque,  	/* opaque rect */
-	 						(LPCH)&vfli.rgch [ich],	/* string */
-	 						cch,			/* length */
-	 						lpdxp );		/* lpdx */
+#ifdef OPUS_X64
+					ExtTextOut(hdc, xp, yp, eto,
+						fRcAdjusted ? (LPRECT)&rcAdjusted :
+						(LPRECT)&rcOpaque,
+						(LPCH)&vfli.rgch [ich], cch, lpdxp);
+					if (OpusUnicodeHasRange(vfli.doc,
+							vfli.cpMin + dcpVanish + ich, cch))
+						OpusUnicodeExtTextOut(hdc, xp, yp, eto,
+							fRcAdjusted ? (LPRECT)&rcAdjusted :
+							(LPRECT)&rcOpaque,
+						vfli.doc,
+						vfli.cpMin + dcpVanish + ich,
+							(LPCH)&vfli.rgch [ich], cch, lpdxp);
+#else
+					ExtTextOut(hdc, xp, yp,
+						eto,
+						fRcAdjusted ? (LPRECT)&rcAdjusted :
+						(LPRECT)&rcOpaque,
+						(LPCH)&vfli.rgch [ich], cch, lpdxp);
+#endif
 	 					}
                     vrf.fInExternalCall = fFalse;
 					(char *) pchr = (char *)*vhgrpchr + bchrCur;
@@ -1342,7 +1382,7 @@ CP		cpMinDl, cpMacDl;
 
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64_DISPLAY_C)
 /* F  M A R K  L I N E */
 /* Highlight the visible portion of the selection psel in the line pedl.
 Returns:
@@ -1584,7 +1624,7 @@ LFormat:
 
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64_DISPLAY_C)
 /* P A T  B L T  R C */
 /* %%Function:C_PatBltRc %%Owner:bryanl */
 HANDNATIVE C_PatBltRc( hdc, prc, rop )
@@ -1603,7 +1643,7 @@ long rop;
 #endif /* DEBUG */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64_DISPLAY_C)
 /* A D D  V I S I  S P A C E S */
 /* Put a centered dot in each space character, and show all tabs.
 Graphport and clipping are all set up. Parameters are in vfli
@@ -1714,8 +1754,8 @@ struct RC *prcwClip;
 
 		else  if (chrm == chrmEnd)
 			break;
-		bchrCur += chrm;
-		(char *)pchr += chrm;
+		bchrCur += CbFromChrm(chrm);
+		(char *)pchr += CbFromChrm(chrm);
 		}
 
 /* draw CRJ symbol if needed */
@@ -1728,7 +1768,7 @@ struct RC *prcwClip;
 #endif /* DEBUG */
 
 
-#ifdef DEBUG	    /* LN_DrawChVis in disp1n.asm used if not DEBUG */
+#if defined(DEBUG) || defined(OPUS_X64_DISPLAY_C) /* LN_DrawChVis in disp1n.asm used if not DEBUG */
 /* D R A W  C H  V I S */
 /* %%Function:DrawChVis %%Owner:bryanl */
 DrawChVis( hdc, idcb, xp, ich, ywPos, prcwClip )
@@ -1929,7 +1969,7 @@ struct SEL *psel;
 }
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64_DISPLAY_C)
 /* %%Function:C_DrawInsertLine %%Owner:bryanl */
 HANDNATIVE C_DrawInsertLine(psel)
 struct SEL *psel;

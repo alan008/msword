@@ -7,7 +7,9 @@ DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 #include "disp.h"
 #include "ch.h"
 #include "prm.h"
+#ifndef OPUS_X64
 #include "props.h"
+#endif
 #include "inter.h"
 #include "debug.h"
 #include "ruler.h"

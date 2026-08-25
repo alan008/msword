@@ -383,7 +383,7 @@ REF20;
 #define FMTDATEMAX	22
 #define FMTError	255
 
-typedef {
+typedef struct {
 	int             ierefMac;
 	EREF            rgeref[20];
 	}

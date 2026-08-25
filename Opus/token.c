@@ -925,11 +925,24 @@ LNoMemory:
 }
 
 
+#ifdef OPUS_X64
+/* CS stored variable-sized counted strings inline after each token record.
+ * Native C cannot form an array of structures with flexible members, so the
+ * generated keyword list becomes a table of immutable C-string pointers. */
+typedef struct _tkr
+	{
+	ELT elt;
+	const CHAR *st;
+	} TKR;
+#undef St
+#define St(s) s
+#else
 typedef struct _tkr
 	{
 	ELT elt;
 	CHAR st [];
-} TKR;
+	} TKR;
+#endif
 
 #include "rgtkr.h"
 
@@ -955,10 +968,17 @@ CHAR * st;
 
 	while (--ditkr >= 0)
 		{
+#ifdef OPUS_X64
+		if (cchOrg == (int)strlen(csrgtkr[itkr].st))
+			{
+			pch = st+2;
+			lpch = csrgtkr[itkr].st+1;
+#else
 		if (cchOrg == csrgtkr[itkr].st[0])
 			{
 			pch = st+2;
 			lpch = csrgtkr[itkr].st+2;
+#endif
 			cch = cchOrg-1;
 			while (--cch >= 0)
 				{
@@ -1394,10 +1414,19 @@ BOOL fIdle;
 						Assert(itkr > itkrNil);
 						Assert(itkr < itkrMax);
 
+						#ifdef OPUS_X64
+						lpst = (char far *)csrgtkr[itkr].st;
+						cch = strlen(lpst);
+						#else
 						lpst = &csrgtkr[itkr].st;
 						cch = *lpst;
+						#endif
 						Assert(cch <= cchIdentMax);
+						#ifdef OPUS_X64
+						bltbx(lpst, (char far *) pchCurtok + 1, cch);
+						#else
 						bltbx(lpst + 1, (char far *) pchCurtok + 1, cch);
+						#endif
 
 						if (elt == eltLParen)
 							{

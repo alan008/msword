@@ -1,5 +1,30 @@
 /* pic.h -- definitions for pictures.  very Windows-specific. */
 
+#ifdef OPUS_X64
+/* Several original modules define NOGDI before including word.h.  The SDK
+ * consequently withholds these two descriptors, although the file-format
+ * structure still embeds them.  Preserve their Win32 field contracts under
+ * private names without enabling GDI calls in those modules. */
+typedef struct _OPUS_X64_METAFILEPICT
+	{
+	LONG mm;
+	LONG xExt;
+	LONG yExt;
+	HANDLE hMF;
+	} OPUS_X64_METAFILEPICT;
+
+typedef struct _OPUS_X64_BITMAP
+	{
+	LONG bmType;
+	LONG bmWidth;
+	LONG bmHeight;
+	LONG bmWidthBytes;
+	WORD bmPlanes;
+	WORD bmBitsPixel;
+	LPVOID bmBits;
+	} OPUS_X64_BITMAP;
+#endif
+
 /* following constant needed to prevent dragging to arbitrarily small size */
 #define dypPicSizeMin       16  /* Smallest y-extent of a picture, in pixels */
 
@@ -34,14 +59,19 @@ struct PIC
 long       lcb;            /* # bytes total including header. First field 
 								to ease use of some Mac code */
 uns        cbHeader;       /* # bytes in this header (for future expansion) */
-METAFILEPICT mfp;          /* metafile picture descriptor (WINDOWS)
-								for bitmaps, the only significant fields are:
-									mfp.mm == MM_BITMAP or MM_TIFF
-									mfp.xExt == bitmap width in pixels
-									mfp.yExt == bitmap height in pixels */
+/* Metafile picture descriptor.  For bitmaps, only mm/xExt/yExt matter. */
+#if defined(OPUS_X64) && defined(NOGDI)
+OPUS_X64_METAFILEPICT mfp;
+#else
+METAFILEPICT mfp;
+#endif
 union
 	{
+#if defined(OPUS_X64) && defined(NOGDI)
+	OPUS_X64_BITMAP bm;
+#else
 	BITMAP     bm;             /* bitmap descriptor; not significant for metafiles*/
+#endif
 	struct RC  rcWinMF;        /* rect for window org and extents - ignored if 0's */
 	};
 
@@ -230,6 +260,16 @@ struct MFHDRDIBMF  /* hand coded metafile header for dib converted to WMF */
 #ifdef PICTDRAG
 	/* prompts for pic drag */
 
+#ifdef OPUS_X64
+csconst CHAR mstpCropL[] =  "\x19" "Cropping:    0.00\"   Left";
+csconst CHAR mstpCropR[] =  "\x1a" "Cropping:    0.00\"   Right";
+csconst CHAR mstpCropT[] =  "\x18" "Cropping:    0.00\"   Top";
+csconst CHAR mstpCropB[] =  "\x1b" "Cropping:    0.00\"   Bottom";
+csconst CHAR mstpCropTL[] = "\x29" "Cropping:    0.00\"   Left     0.00\"   Top";
+csconst CHAR mstpCropTR[] = "\x29" "Cropping:    0.00\"   Right    0.00\"   Top";
+csconst CHAR mstpCropBL[] = "\x2c" "Cropping:    0.00\"   Left     0.00\"   Bottom";
+csconst CHAR mstpCropBR[] = "\x2c" "Cropping:    0.00\"   Right    0.00\"   Bottom";
+#else
 csconst CHAR mstpCropL[] =  StKey ("Cropping:    0.00\"   Left",CropLeft);
 csconst CHAR mstpCropR[] =  StKey ("Cropping:    0.00\"   Right",CropRight);
 csconst CHAR mstpCropT[] =  StKey ("Cropping:    0.00\"   Top",CropTop);
@@ -238,6 +278,7 @@ csconst CHAR mstpCropTL[] = StKey ("Cropping:    0.00\"   Left     0.00\"   Top"
 csconst CHAR mstpCropTR[] = StKey ("Cropping:    0.00\"   Right    0.00\"   Top",CropRightTop);
 csconst CHAR mstpCropBL[] = StKey ("Cropping:    0.00\"   Left     0.00\"   Bottom",CropLeftBottom);
 csconst CHAR mstpCropBR[] = StKey ("Cropping:    0.00\"   Right    0.00\"   Bottom",CropRightBottom);
+#endif
 		/* these will change for internationalization */
 		/* where changing portions start */
 #ifndef INTL
@@ -247,9 +288,15 @@ csconst CHAR mstpCropBR[] = StKey ("Cropping:    0.00\"   Right    0.00\"   Bott
 
 #define cchmstCrop (11)  /* # of chars to change */
 
+#ifdef OPUS_X64
+csconst CHAR mstpScaleH[] =  "\x14" "Scaling:   100% High";
+csconst CHAR mstpScaleW[] =  "\x14" "Scaling:   100% Wide";
+csconst CHAR mstpScaleHW[] = "\x20" "Scaling:   100% High   100% Wide";
+#else
 csconst CHAR mstpScaleH[] =  StKey ("Scaling:   100% High",ScaleHigh);
 csconst CHAR mstpScaleW[] =  StKey ("Scaling:   100% Wide",ScaleWide);
 csconst CHAR mstpScaleHW[] = StKey ("Scaling:   100% High   100% Wide",ScaleHighWide);
+#endif
 
 #ifndef INTL
 #define ichmstScale1 (10)

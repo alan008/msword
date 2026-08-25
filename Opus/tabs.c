@@ -120,6 +120,14 @@ typedef struct
 	char stFGrpprl [cchGrpprlApplyTabs + 2]; /* +2 for cch & flag */
 }       TDSD;   /* Tabs Dialog State Descriptor */
 
+#ifdef OPUS_X64
+#define JcFromTbdByte(b)  ((unsigned char)(b) & 0x07)
+#define TlcFromTbdByte(b) (((unsigned char)(b) >> 3) & 0x07)
+#else
+#define JcFromTbdByte(b)  (((struct TBD)(b)).jc)
+#define TlcFromTbdByte(b) (((struct TBD)(b)).tlc)
+#endif
+
 #define vptdsd	((TDSD *) pcmb->pv)
 
 STATIC char ** hstFGrpprl = hNil; /* Kept around for Repeat command */
@@ -691,7 +699,7 @@ CMB * pcmb;
 		{
 		vptdsd->itbdCur = 0;
 		vptdsd->dxaTabCur = vptdsd->rgdxaTab[0];
-		bltbyte(&vptdsd->rgtbd[0], (CHAR) &vptdsd->tbdCur, sizeof(struct TBD));
+		bltbyte(&vptdsd->rgtbd[0], &vptdsd->tbdCur, sizeof(struct TBD));
 		return fTrue;
 		}
 }
@@ -841,9 +849,9 @@ LErr:
 
 	default:
 		if (fAllowBlank && 
-				((struct TBD)(vptdsd->rgtbd[vptdsd->itbdCur])).jc==
+				JcFromTbdByte(vptdsd->rgtbd[vptdsd->itbdCur]) ==
 				vptdsd->tbdCur.jc &&
-				((struct TBD)(vptdsd->rgtbd[vptdsd->itbdCur])).tlc==
+				TlcFromTbdByte(vptdsd->rgtbd[vptdsd->itbdCur]) ==
 				vptdsd->tbdCur.tlc)
 			vptdsd->fTabSetBefore=fTrue;
 		}
@@ -916,18 +924,18 @@ CMB * pcmb;
 		}
 	else
 		{
-		if (((struct TBD)(vptdsd->rgtbd[vptdsd->itbdCur])).jc !=
+		if (JcFromTbdByte(vptdsd->rgtbd[vptdsd->itbdCur]) !=
 				JcFromI(ValGetTmc(tmcAlignment)))
 			{
 			SetTmcVal(tmcAlignment,
-					IFromJc(((struct TBD)(vptdsd->rgtbd[vptdsd->itbdCur])).jc));
+					IFromJc(JcFromTbdByte(vptdsd->rgtbd[vptdsd->itbdCur])));
 			}
 
-		if (((struct TBD)(vptdsd->rgtbd[vptdsd->itbdCur])).tlc !=
+		if (TlcFromTbdByte(vptdsd->rgtbd[vptdsd->itbdCur]) !=
 				TlcFromI(ValGetTmc(tmcLeader)))
 			{
 			SetTmcVal(tmcLeader,
-					IFromTlc(((struct TBD)(vptdsd->rgtbd[vptdsd->itbdCur])).tlc));
+					IFromTlc(TlcFromTbdByte(vptdsd->rgtbd[vptdsd->itbdCur])));
 			}
 		}
 }
@@ -1023,7 +1031,8 @@ CMB * pcmb;
 				vptdsd->itbdCur = vptdsd->itbdMac - 1;
 				}
 			vptdsd->dxaTabCur  = vptdsd->rgdxaTab[vptdsd->itbdCur];
-			vptdsd->tbdCur     = vptdsd->rgtbd[vptdsd->itbdCur];
+			bltbyte(&vptdsd->rgtbd[vptdsd->itbdCur], &vptdsd->tbdCur,
+					sizeof(struct TBD));
 
 			if (pcmb->fDialog)
 				{

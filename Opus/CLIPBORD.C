@@ -479,6 +479,7 @@ ChangeClipboard()
 	if (vsab.fOwnClipboard)
 		{	/* only set handles if we really have something in docScrap */
 		SetClipboardData( CF_OWNERDISPLAY, NULL );
+		SetClipboardData( CF_UNICODETEXT, NULL );
 			/* don't put out cf_tiff or other rejected pic types, or
 			   rtf or link for any of those types
 			*/
@@ -567,7 +568,13 @@ int NEAR FGetClipboardDC( void );
 int NEAR ReleaseClipboardDC( void );
 
 
+#ifdef OPUS_X64
+csconst char stFmtTextCs[] =
+	{ 19, 'W', 'o', 'r', 'd', ' ', 'F', 'o', 'r', 'm', 'a', 't', 't', 'e',
+	  'd', ' ', 'T', 'e', 'x', 't' };
+#else
 csconst char stFmtTextCs[] = StKey("Word Formatted Text",WordFormattedText);
+#endif
 
 /*  %%Function:  PaintClipboard  %%Owner:  bobz       */
 
@@ -605,7 +612,10 @@ HANDLE hps;
 		HDC hdc = lpps->hdc;
 		struct RC rcT;
 
-		rcT = lpps->rcPaint;
+		rcT.xpLeft = lpps->rcPaint.left;
+		rcT.ypTop = lpps->rcPaint.top;
+		rcT.xpRight = lpps->rcPaint.right;
+		rcT.ypBottom = lpps->rcPaint.bottom;
 		GlobalUnlock( hps );
 		if (FSetDcAttribs( pwwd->hdc = hdc, dccDoc ))
 			{   /* Paint the clipboard */
@@ -643,7 +653,10 @@ HANDLE  hrc;
 
 	if ( (lprc = (LPRECT)GlobalLockClip( hrc )) == NULL )
 		return;
-	rc = *lprc;
+	rc.xpLeft = lprc->left;
+	rc.ypTop = lprc->top;
+	rc.xpRight = lprc->right;
+	rc.ypBottom = lprc->bottom;
 	GlobalUnlock( hrc );
 
 /* NULL rectangle means no more displaying until we get a nonnull size */

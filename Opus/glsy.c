@@ -804,8 +804,13 @@ we have to do the funky thing with ~ftmcGrouped in that case only.
 }
 
 
+#ifdef OPUS_X64
+csconst CHAR stSelection[] = "\011Selection";
+csconst CHAR stNoSelection[] = "\016(No Selection)";
+#else
 csconst CHAR stSelection[] = StSharedKey("Selection",Selection);
 csconst CHAR stNoSelection[] = StSharedKey("(No Selection)",NoSelection);
+#endif
 
 /* S H O W  G L S Y  O R  S E L E C T I O N */
 /*  Show glossary doc, iglsy or the current selection in tmcGlsyText.

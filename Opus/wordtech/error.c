@@ -83,7 +83,11 @@ struct EMD /* Error Message Descriptor */
 	int fRepeats : 1;   /* does not set fError, allowing subsequent errors */
 	int fMemory : 1;    /* Out of memory message (sets fMemAlert) */
 	int iIcon : 3;      /* icon to place in message box */
+#ifdef OPUS_X64
+	const CHAR *st;
+#else
 	CHAR st[];
+#endif
 };
 
 /* Built mst's: first char: 
@@ -97,6 +101,13 @@ struct EMD /* Error Message Descriptor */
 		\010=> optional int (omit if 0)
 	2nd char is width (right just fixed field for ints, max field for szs) 
 */
+
+#ifdef OPUS_X64
+#undef StKey
+#undef St
+#define StKey(s, key) ((const CHAR *)(s))
+#define St(s) ((const CHAR *)(s))
+#endif
 
 csconst struct EMD rgemd [] = 
 	{
@@ -1064,6 +1075,28 @@ csconst struct EMD rgemd [] =
 	St("")                                                              }
 	};
 
+#ifdef OPUS_X64
+#undef StKey
+#undef St
+#define StKey(s, key) StringMap(s, 1, 1)
+#define St(s) StringMap(s, 1, 1)
+
+static int CchEmdSt(iemd)
+int iemd;
+	{
+	return CchSz(rgemd[iemd].st) - 1;
+	}
+
+static CopyEmdSt(iemd, st)
+int iemd;
+CHAR *st;
+	{
+	int cch = CchEmdSt(iemd);
+	st[0] = (CHAR)cch;
+	bltbx(rgemd[iemd].st, st + 1, cch);
+	}
+#endif
+
 
 
 
@@ -1204,10 +1237,18 @@ EXPORT ErrorEidProc(eid)
 int eid;
 {
 	int iemd = IemdFromEid(eid);
+#ifdef OPUS_X64
+	int cch = CchEmdSt(iemd);
+#else
 	int cch = rgemd[iemd].st[0];
+#endif
 	char sz[cchMaxSz];
 
+#ifdef OPUS_X64
+	bltbx((CHAR FAR *)rgemd[iemd].st, (CHAR FAR *)sz, cch);
+#else
 	bltbx((CHAR FAR *)&rgemd[iemd].st[1], (CHAR FAR *)sz, cch);
+#endif
 	sz[cch] = 0;
 
 #ifdef WIN	/* Mac doesn't want this */
@@ -1250,7 +1291,11 @@ int rgw[];
 	CHAR szMsg[cchMaxSz];
 	CHAR stMst[cchMaxSt];
 
+#ifdef OPUS_X64
+	CopyEmdSt(iemd, stMst);
+#else
 	CopyCsSt(rgemd[iemd].st, stMst);
+#endif
 	BuildStMstRgw( Mst(0,stMst) , rgw, szMsg, cchMaxSt, hNil);
 	StToSzInPlace(szMsg);
 
@@ -1282,7 +1327,11 @@ int w;
 	CHAR szMsg[cchMaxSz];
 	CHAR stMst[cchMaxSt];
 
+#ifdef OPUS_X64
+	CopyEmdSt(iemd, stMst);
+#else
 	CopyCsSt(rgemd[iemd].st, stMst);
+#endif
 	BuildStMstRgw( Mst(0,stMst) , &w, szMsg, cchMaxSt, hNil);
 	StToSzInPlace(szMsg);
 
@@ -1334,7 +1383,11 @@ CHAR *sz;
 
 #endif /* WIN */
 
+#ifdef OPUS_X64
+csconst CHAR stNoMemPrefix[] = "\025Not enough memory to ";
+#else
 csconst CHAR stNoMemPrefix[] = StKey("Not enough memory to ",NoMemPrefix);
+#endif
 
 /* E R R O R  N O  M E M O R Y */
 /* Put up an out of memory message for a task (Not emough memory to <foo>).
@@ -1348,8 +1401,13 @@ int eid;
 	CHAR szMsg[cchMaxSz];
 
 	bltbx(stNoMemPrefix + 1, szMsg, (cch = *stNoMemPrefix));
+#ifdef OPUS_X64
+	bltbx(rgemd[iemd].st, szMsg + cch, CchEmdSt(iemd));
+	cch += CchEmdSt(iemd);
+#else
 	bltbx(rgemd[iemd].st + 1, szMsg + cch, *rgemd[iemd].st);
 	cch += *rgemd[iemd].st;
+#endif
 	szMsg[cch] = 0;
 
 	/* Terminate CBT, since they aren't expecting and thus can't handle memory
@@ -1532,9 +1590,30 @@ int eid;
 	if (!vmerr.fErrorAlert)
         {
 	    iemd = IemdFromEid(eid);
-    	Assert(rgemd[iemd].st[0] > 0 && rgemd[iemd].st[0] < cchMaxSz);
-    	CopyCsSt(rgemd[iemd].st, szMsg);
+	    Assert(
+#ifdef OPUS_X64
+			CchEmdSt(iemd) > 0 && CchEmdSt(iemd) < cchMaxSz
+#else
+			rgemd[iemd].st[0] > 0 && rgemd[iemd].st[0] < cchMaxSz
+#endif
+			);
+#ifdef OPUS_X64
+	    CopyEmdSt(iemd, szMsg);
+#else
+	    CopyCsSt(rgemd[iemd].st, szMsg);
+#endif
     	StToSzInPlace(szMsg);
+#ifdef OPUS_X64
+		{
+		const char *szReport = OpusX64LastReport();
+		if (szReport != NULL && *szReport != 0 &&
+				lstrlenA(szMsg) + lstrlenA(szReport) + 21 < cchMaxSz)
+			{
+			lstrcatA(szMsg, "\r\n\r\nStartup stage: ");
+			lstrcatA(szMsg, szReport);
+			}
+		}
+#endif
     	Yield();/* windows bug work around */
     	MessageBox(NULL, (LPSTR)szMsg, (LPSTR)szApp, MB_OK|MB_SYSTEMMODAL);
     	Yield();/* windows bug work around */

@@ -1747,11 +1747,12 @@ struct DRC *pdrcl;
 struct RC *prcl;
 {
 	struct PT pt;
+	struct DRC drc;
 	pt = PtOrigin(hpldr, -1);
-	*prcl = *pdrcl;
-	prcl->ylTop += pt.yl;
-	prcl->xlLeft += pt.xl;
-	DrcToRc(prcl, prcl);
+	drc = *pdrcl;
+	drc.yl += pt.yl;
+	drc.xl += pt.xl;
+	DrcToRc(&drc, prcl);
 }
 
 

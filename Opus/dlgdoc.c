@@ -175,8 +175,13 @@ int      cchMax;
 }
 
 
+#ifdef OPUS_X64
+static const CHAR stMin[] = "\006Minute";
+static const CHAR stMins[] = "\007Minutes";
+#else
 csconst CHAR stMin[]    = StKey("Minute",MinDef);
 csconst CHAR stMins[]   = StKey("Minutes",MinsDef);
+#endif
 
 /*  %%Function:  PlminToSt  %%Owner:  bobz       */
 
@@ -1188,7 +1193,11 @@ rgsfi[] =
 #define isfiCPg	    4
 
 
+#ifdef OPUS_X64
+static const CHAR stApprox[] = "\012 (approx.)";
+#else
 csconst CHAR stApprox[] = StKey(" (approx.)",ApproxDef);
+#endif
 
 /*  %%Function:  FGetDocSumStatHcab  %%Owner:  bobz       */
 
@@ -1832,7 +1841,7 @@ long	l;
 }
 
 
-	typedef {
+	typedef struct {
 	int	doc;
 	int	fmstCountingDoc;
 	long	cpMac;

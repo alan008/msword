@@ -103,7 +103,7 @@ DEBUGASSERTSZ        /* WIN - bogus macro for assert string */
 
 extern CP           vcpFetch;
 extern int          vccpFetch;
-extern CHAR         rgchEOP[];
+extern CHAR         rgchEop[];
 extern HWND         vhDlg;
 extern ENV          *penvMathError;
 extern CHAR HUGE    *vhpchFetch;
@@ -1302,7 +1302,7 @@ HQ hqrgIndex;
 				above will handle the para without an eop problem */
 				{
 				dcpSel -= ccpEop;
-				if (!FInsertRgch (doc, cpT, rgchEOP, cchEop, &chpT, &papT))
+				if (!FInsertRgch (doc, cpT, rgchEop, cchEop, &chpT, &papT))
 					{
 					seRet = SENoMem;
 					goto LRet;
@@ -1310,7 +1310,7 @@ HQ hqrgIndex;
 				}
 			}
 
-		if (!FInsertRgch (docTmp, (CP) dcpSel, rgchEOP, cchEop, &chpT, &papT))
+		if (!FInsertRgch (docTmp, (CP) dcpSel, rgchEop, cchEop, &chpT, &papT))
 			{
 			seRet = SENoMem;
 			goto LRet;

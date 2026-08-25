@@ -57,6 +57,63 @@ macro available.
 NOTES:
 		* When st[0] == 0, this symbol has the same name as the previous one.
 */
+#ifdef OPUS_X64
+/* The generated command table is a variable-length byte stream.  Keep its
+ * scalar fields fixed-width while widening only the callable address.  The
+ * packed layout is intentional: records are addressed by byte offsets and
+ * may begin at any byte boundary. */
+#pragma pack(push, 1)
+typedef struct _sy
+		{
+		unsigned short bsyNext;
+		union {
+				struct {
+						PFN pfnCmd;
+						unsigned short ucc : 4;
+						unsigned short fSetUndo : 1;
+						unsigned short fRepeatable : 1;
+						unsigned short fWParam : 1;
+						unsigned short iidstr : 9;
+						};
+				struct {
+						PFN pfnEl;
+						unsigned short cagdMin : 4;
+						unsigned short cagdMax : 4;
+						unsigned short elr : 3;
+						unsigned short fStmt : 1;
+						unsigned short fDyadic : 1;
+						unsigned short spare : 3;
+						};
+				struct {
+						unsigned short imcr;
+						unsigned short docDot : 8;
+						unsigned short ibstMenuHelpP1 : 8;
+						};
+				};
+
+		union {
+				struct {
+						unsigned short mct : 3;
+						unsigned short fRef : 1;
+						unsigned short : 1;
+						unsigned short fMomLock : 1;
+						unsigned short fNeedsDoc : 1;
+						unsigned short fExtendMode : 1;
+						unsigned short fBlockMode : 1;
+						unsigned short fMacroMode : 1;
+						unsigned short fPreviewMode : 1;
+						unsigned short fFootnoteMode : 1;
+						unsigned short fHeaderMode : 1;
+						unsigned short fOutlineMode : 1;
+						unsigned short fAnnotateMode : 1;
+						unsigned short fLockedMode : 1;
+						};
+				unsigned short grf;
+				};
+
+		char stName[1];
+		} SY;
+#else
 typedef struct _sy
 		{
 		unsigned bsyNext;
@@ -119,6 +176,7 @@ typedef struct _sy
 				};
 #endif
 		} SY;
+#endif /* OPUS_X64 */
 
 
 #define cbSy (sizeof (SY)) /* REMOVE */
@@ -139,6 +197,16 @@ typedef SY FAR * LPSY;
 #define IeldiFromPsy(psy)	(*((int *) (PstFromPsy(psy) + 3 + (psy)->stName[0])))
 
 /* Symbol Table */
+#ifdef OPUS_X64
+typedef struct _syt
+		{
+		unsigned short bsy;
+		unsigned short bsyMax;
+		unsigned short mpwbsy[wHashMax];
+		char grpsy[0];
+		} SYT;
+#pragma pack(pop)
+#else
 typedef struct _syt
 		{
 		unsigned bsy;
@@ -146,6 +214,7 @@ typedef struct _syt
 		unsigned mpwbsy[wHashMax];
 		char grpsy[0];
 		} SYT;
+#endif /* OPUS_X64 */
 
 #define cbSyt (sizeof (SYT)) /* REMOVE */
 #define cbSYT (sizeof (SYT))

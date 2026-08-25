@@ -17,8 +17,8 @@
 /* Special case: (fRemove == fTrue && ibst != 0) renamed std item */
 typedef struct _mtm
 		{
-		int imnu : 4;
-		int ibst : 9;
+		unsigned imnu : 4;
+		unsigned ibst : 9;
 	int fSpare : 1;
 	int fUndo : 1;
 		int fRemove : 1;
@@ -45,6 +45,10 @@ typedef struct _mud
 
 #define cbMUD sizeof (MUD)
 #define cwMUD (sizeof (MUD) / sizeof (int))
+
+#ifdef OPUS_X64
+MUD **HmudInit();
+#endif
 
 #define cmtmAlloc 4
 

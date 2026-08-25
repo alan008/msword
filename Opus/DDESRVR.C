@@ -34,8 +34,13 @@ extern BOOL            vfInsertMode;
 extern BOOL            vfAbortInsert;
 extern IDF	       vidf;
 
+#ifdef OPUS_X64
+csconst CHAR stAppDde[] = { 7, 'W', 'i', 'n', 'W', 'o', 'r', 'd' };
+csconst CHAR stSystemDde[] = { 6, 'S', 'y', 's', 't', 'e', 'm' };
+#else
 csconst CHAR stAppDde[] = St("WinWord");
 csconst CHAR stSystemDde[] = St("System");
+#endif
 
 WCompSt ();
 
@@ -76,6 +81,10 @@ int wLow, wHigh;
 			int das;
 			BOOL f;
 
+#ifdef OPUS_X64
+			/* DDE execute is unauthenticated cross-process macro execution. */
+			goto LExeNACK;
+#endif
 			if (fTerminating || PdcldDcl(dcl)->fExecuting || fElActive)
 				goto LExeNACK;
 
@@ -112,6 +121,10 @@ LExeNACK:
 			int das = dasNACK;
 			int ibkmk;
 
+#ifdef OPUS_X64
+			/* Do not let another process overwrite an open document through DDE. */
+			goto LNackPoke;
+#endif
 			if (fTerminating)
 				/*  not much point in receiving while terminating */
 				{
@@ -948,9 +961,17 @@ LFailed:
 }
 
 
+#ifdef OPUS_X64
+csconst CHAR stCsText[] = { 4, 'T', 'E', 'X', 'T' };
+csconst CHAR stCsBitmap[] = { 6, 'B', 'I', 'T', 'M', 'A', 'P' };
+csconst CHAR stCsMetafile[] = {
+	12, 'M', 'E', 'T', 'A', 'F', 'I', 'L', 'E', 'P', 'I', 'C', 'T'
+	};
+#else
 csconst CHAR stCsText[] = StKey("TEXT", CfText);
 csconst CHAR stCsBitmap[] = StKey("BITMAP", CfBitmap);
 csconst CHAR stCsMetafile[] = StKey("METAFILEPICT", CfMetafile);
+#endif
 
 /* G E T  F O R M A T  S T */
 /*  %%Function:GetFormatSt %%Owner:peterj  */

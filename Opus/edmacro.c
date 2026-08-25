@@ -48,7 +48,9 @@ DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 #include "showvars.hs"
 #include "showvars.sdm"
 
+#ifndef OPUS_X64
 #include "props.h"
+#endif
 
 
 #ifdef PROTOTYPE
@@ -111,6 +113,16 @@ int docRecord = docNil;
 CP cpRecord = cp0;
 
 
+#ifdef OPUS_X64
+csconst char stSubMain[sizeof("Sub MAIN")] = "\010Sub MAIN";
+csconst char stSuper[sizeof("Super ")] = "\006Super ";
+static csconst char stEndSub[sizeof("End Sub")] = "\007End Sub";
+csconst char stDimAs[sizeof("Dim dlg As ")] = "\013Dim dlg As ";
+csconst char stGetCurValsDlg[sizeof("GetCurValues dlg")] = "\020GetCurValues dlg";
+csconst char stDialogDlg[sizeof("Dialog dlg")] = "\012Dialog dlg";
+csconst char stDlg[sizeof(" dlg")] = "\004 dlg";
+csconst char stMacroRun[sizeof("MacroRun \"")] = "\012MacroRun \"";
+#else
 csconst char stSubMain[] = StKey("Sub MAIN", Sub);
 csconst char stSuper[] = StKey("Super ", Super);
 csconst char stEndSub[] = StKey("End Sub", EndSub);
@@ -119,6 +131,7 @@ csconst char stGetCurValsDlg[] = StKey("GetCurValues dlg", GetCurValsDlg);
 csconst char stDialogDlg[] = StKey("Dialog dlg", DialogDlg);
 csconst char stDlg[] = StKey(" dlg", SpDlg);
 csconst char stMacroRun[] = StKey("MacroRun \"", MacroRun);
+#endif
 
 
 /* The MacroEdit Command */
@@ -2382,8 +2395,8 @@ WORD wOld, wNew, wParam;
 }
 
 
-/* V M N  V A L I D  M A C R O  N A M E  S T */
-/* %%Function:VmnValidMacroNameSt %%Owner:bradch %%Reviewed:7/31/89 */
+/* V M N  V A L I D  M A C R O  N A M E */
+/* %%Function:VmnValidMacroName %%Owner:bradch %%Reviewed:7/31/89 */
 int VmnValidMacroNameSt(stName)
 char * stName;
 {
@@ -2409,6 +2422,15 @@ char * stName;
 		return vmnValid;
 	FetchSy(bcm);
 	return FElMct(vpsyFetch->mct) ? vmnValid : vmnExists;
+}
+
+
+/* The Win16 linker folded this historical short spelling onto the routine
+   above. Keep both source-level entry names on a case-sensitive x64 link. */
+int VmnValidMacroName(stName)
+char * stName;
+{
+	return VmnValidMacroNameSt(stName);
 }
 
 
@@ -2581,7 +2603,11 @@ BOOL * pfNew;
 }
 
 
+#ifdef OPUS_X64
+csconst CHAR stGlobal[sizeof("Global")] = "\006Global";
+#else
 csconst CHAR stGlobal[] = StKey("Global",Global);
+#endif
 
 
 /* F  G E T  S T  M A C R O */

@@ -1,6 +1,10 @@
 /* elinit.c -- OpEL initialization (and cleanup) functions */
 
+#ifdef OPUS_X64
+#include "opus_x64_compat.h"
+#else
 #include <qwindows.h>
+#endif
 #include <qsetjmp.h>
 #define ELMAIN		/* omit global declarations from "el.h" */
 #include <el.h>
@@ -807,7 +811,7 @@ RERR rerr;
 
 	LdiNum(&numT);
 	CNumInt(0);
-	mtc = CmpNum();
+	mtc.l = CmpNum();
 	if (rerr == rerrNil || mtc.w2 == 0)
 		{
 		/* ERR is zero -- set it to the specified value.

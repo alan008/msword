@@ -781,7 +781,11 @@ HCABABSPOS hcab;
 	/* can set these values separately using
 		pcvhNinch value for graying each part */
 
+#ifdef OPUS_X64
+	prbPos.pcVert.w = 0;  /* clear other bits */
+#else
 	prbPos.pcVert = 0;  /* clear other bits */
+#endif
 
 	prbPos.pcVert.pcHorz =  (pcab->pcHorz == uNinchRadio) ?
 			pcvhNinch : (pcab->pcHorz + 4) % 3;
@@ -960,7 +964,11 @@ struct PAP * ppap, * ppapGray;
 	Assert (sizeof (struct PCVH) == sizeof (WORD));
 	pcvh = prbPos.pcVert;
 	/* note: must gray them both since in 1 sprm  bz */
+#ifdef OPUS_X64
+	if (pcvh.w == uNinch)
+#else
 	if ((WORD)pcvh == uNinch)
+#endif
 		{
 		pcab->pcHorz = pcab->pcVert = uNinchRadio;
 		}
@@ -1017,7 +1025,21 @@ WORD iEntbl; /* wParam */
 }
 
 
-csconst ENTBL rgEntbl[] = {
+#ifdef OPUS_X64
+static csconst ENTBL rgEntbl[] = {
+	{ cSecStarts, {
+		"\010No Break", "\012New Column", "\010New Page",
+		"\011Even Page", "\010Odd Page"
+	} },
+	{ cPosH, {
+		"\004Left", "\006Center", "\005Right", "\006Inside", "\007Outside"
+	} },
+	{ cPosV, {
+		"\006Inline", "\003Top", "\006Center", "\006Bottom"
+	} }
+};
+#else
+static csconst ENTBL rgEntbl[] = {
 	{ 
 	cSecStarts,
 		/* Must correspond to ordering of bkc in SEP. */
@@ -1051,6 +1073,7 @@ csconst ENTBL rgEntbl[] = {
 
 
 };
+#endif
 
 
 /*  %%Function:  Look2CopyEntblToSz  %%Owner:  bobz       */

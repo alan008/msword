@@ -2593,7 +2593,18 @@ int fmtWks;
 }
 
 
-csconst CHAR rgstMonths[][] =
+#ifdef OPUS_X64
+csconst CHAR rgstMonths[12][4] =
+{
+	{ 3, 'J', 'a', 'n' }, { 3, 'F', 'e', 'b' },
+	{ 3, 'M', 'a', 'r' }, { 3, 'A', 'p', 'r' },
+	{ 3, 'M', 'a', 'y' }, { 3, 'J', 'u', 'n' },
+	{ 3, 'J', 'u', 'l' }, { 3, 'A', 'u', 'g' },
+	{ 3, 'S', 'e', 'p' }, { 3, 'O', 'c', 't' },
+	{ 3, 'N', 'o', 'v' }, { 3, 'D', 'e', 'c' }
+};
+#else
+csconst CHAR rgstMonths[][4] =
 {
 	StKey("Jan", Jan),
 			StKey("Feb", Feb),
@@ -2608,6 +2619,7 @@ csconst CHAR rgstMonths[][] =
 			StKey("Nov", Nov),
 			StKey("Dec", Dec)
 };
+#endif
 
 
 /*     J   F   M   A   M   J   J   A   S   O   N   D */
@@ -2616,10 +2628,15 @@ csconst CHAR mpiMoncDay[24] = {
 			31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
 
 
+#ifdef OPUS_X64
+csconst CHAR szPM[] = "PM";
+csconst CHAR szAM[] = "AM";
+csconst char szFmtError[] = "########";
+#else
 csconst CHAR szPM[] = SzKey("PM", PM);
 csconst CHAR szAM[] = SzKey("AM", AM);
-
 csconst char szFmtError[] = SzKey("########", FmtError);
+#endif
 #define cchFmtError (sizeof(szFmtError) - 1);
 
 

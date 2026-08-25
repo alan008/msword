@@ -41,7 +41,9 @@ DEBUGASSERTSZ            /* WIN - bogus macro for assert string */
 #include "sel.h"
 #include "disp.h"
 #include "doc.h"
+#ifndef OPUS_X64
 #include "sel.h"
+#endif
 #include "ch.h"
 #include "fkp.h"
 #include "file.h"
@@ -114,7 +116,7 @@ CP CpSearchFb(), CpSearchFbBackward();
 SetSpecialMatch();
 CHAR ChAnsiFromOem();
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 CP C_CpSearchSz();
 CP C_CpSearchSzBackward();
 #endif
@@ -239,7 +241,7 @@ CMB *pcmb;
 			vfNoWrap = fFalse;
 			switch (pcab->iDirection)
 				{
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 			default:
 				Assert(fFalse);
 				/* FALL THROUGH */
@@ -1075,7 +1077,7 @@ BOOL fIgnoreMatch;
 
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 
 /* %%Function:CpSearchSz %%Owner:rosiep */
 HANDNATIVE CP C_CpSearchSz (pbmib, cpFirst, cpLim, pcpNextRpt, hppr)
@@ -1420,7 +1422,7 @@ LFDone:
 
 #endif /* DEBUG */
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 
 /* %%Function:CpSearchSzBackward %%Owner:rosiep */
 HANDNATIVE CP C_CpSearchSzBackward (pbmib, cpFirst, cpLim)
@@ -1783,7 +1785,7 @@ LBResetTable:
 
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 /* FetchCpPccpVisibleBackward
 *
 *  Mock mirror image of FetchCpPccpVisible.  Used for searching
@@ -1834,7 +1836,7 @@ CP    rgcpFetch[];
 {
 	CP    cpCur;
 	BOOL  fRunStartFetched;
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 	int	cBeenHere;
 	CP    cpFetchSav;
 #endif /* DEBUG */
@@ -1929,7 +1931,7 @@ LContinue:
 #endif /* DEBUG */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 
 /* %%Function:CheckRgcpFetch %%Owner:rosiep */
 HANDNATIVE CheckRgcpFetch(ww, pccpFetch, fNotPlain, picpFetchMac, rgcpFetch)
@@ -1964,7 +1966,7 @@ CP    rgcpFetch[];
 
 
 
-#ifdef DEBUG /* A near subroutine in searchn.asm if !DEBUG */
+#if defined(DEBUG) || defined(OPUS_X64) /* Native assembly has an internal equivalent. */
 
 /* %%Function:FMatchWhiteSpace %%Owner:rosiep */
 HANDNATIVE BOOL FMatchWhiteSpace (ch)
@@ -1986,7 +1988,7 @@ int	ch;
 #endif /* DEBUG */
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 
 /* %%Function:FetchCpForSearch %%Owner:rosiep */
 HANDNATIVE FetchCpForSearch(doc, cpRun, pccpFetch, ww, fNotPlain)
@@ -2380,7 +2382,7 @@ int	cw;
 }}
 
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 
 /* %%Function:FMatchChp %%Owner:rosiep */
 BOOL C_FMatchChp()
@@ -2400,7 +2402,7 @@ BOOL C_FMatchChp()
 
 #endif /* DEBUG */
 
-#ifdef DEBUG
+#if defined(DEBUG) || defined(OPUS_X64)
 
 /* %%Function:FMatchPap %%Owner:rosiep */
 BOOL C_FMatchPap()

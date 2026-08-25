@@ -309,7 +309,7 @@ struct CORW *prgCorw;   /* An array of rows and columns for each format */
 		psel->cpLim = CpMacDocEdit(doc);
 		if (psel->cpFirst == psel->cpLim)
 			{
-			psel->sk == skIns;
+			psel->sk = skIns;
 			/* doesn't matter; we ignore return value anyway */
 			return tblfmtPara;
 			}

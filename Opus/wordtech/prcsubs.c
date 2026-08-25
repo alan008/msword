@@ -1191,7 +1191,7 @@ int cbNew;
 		{
 		ErrorEid(eidFormatTooComplex,"PrmAppend");
 		vmerr.fFmtFailed = fTrue;
-		return (prmPrev);
+		return (prmPrev.prm);
 		}
 
 /* result was an empty grpprl */
@@ -1204,17 +1204,17 @@ int cbNew;
 	else  if (cbLeft <= 2 &&
 			dnsprm[*prc.grpprl].cch == cbLeft && *prc.grpprl < 128)
 		{
-		prmPrev = 0;
+		prmPrev.prm = 0;
 		/*prmPrev.fComplex = false; IE*/
 		prmPrev.sprm = prc.grpprl[0];
 		if (cbLeft == 2)
 			prmPrev.val = prc.grpprl[1];
-		return (prmPrev);
+		return (prmPrev.prm);
 		}
 
 /* store large grpprl in a PRC and return new PRM value */
 	prc.bprlMac = cbLeft;
-	return(PrmFromPrc(&prc, prmPrev));
+	return(PrmFromPrc(&prc, prmPrev.prm));
 }
 
 
@@ -1849,7 +1849,11 @@ int     prm;
 		}
 
 	/* allocate a new hprc */
+#ifdef OPUS_X64
+	cwRequest = CwFromCch(pprcNew->bprlMac + cbPRCBase);
+#else
 	cwRequest = (pprcNew->bprlMac + cbPRCBase + 1) / 2;
+#endif
 	if ((hprcNew = HAllocateCw(cwRequest)) == hNil)
 		{
 		vmerr.fFmtFailed = fTrue;
@@ -1896,12 +1900,20 @@ LinkPrcToPrm(pprm, hprc)
 struct	PRM *pprm;
 struct	PRC **hprc;
 {
+#ifdef OPUS_X64
+	int cfgrPrc;
+
+	cfgrPrc = OpusPrcTokenFromHandle((void **)hprc);
+	Assert(cfgrPrc != cfgrNil);
+	pprm->cfgrPrc = cfgrPrc;
+#else
 #ifdef MAC
 	pprm->cfgrPrc = ((uns *) pfgrMac - (uns *) hprc);
 #else /* WIN */
 	Assert(((hprc>>1)<<1) == hprc);
 	pprm->cfgrPrc = hprc>>1;
 #endif /* MAC */
+#endif /* OPUS_X64 */
 	pprm->fComplex = fTrue;
 }
 
@@ -1935,7 +1947,14 @@ int val;
 		break;
 	case 3:
 		/* word quantity */
-		bltbyte(&val, &prl[1], sizeof(int));
+		/*
+		 * A PRL word is part of the on-disk Word binary format and is always
+		 * two bytes wide.  The original Win16 build used a two-byte int, but
+		 * int is four bytes in the native port.  Copying sizeof(int) here
+		 * overruns every three-byte PRL supplied by callers (notably the
+		 * ruler's prlGray scratch buffer while dragging a marker).
+		 */
+		bltbyte(&val, &prl[1], sizeof(short));
 		break;
 		}
 
@@ -2333,7 +2352,7 @@ int cb;
 /* given a prm return a pointer to the list of sprm (pgrpprl) and return
 	the length of the grpprl */
 /* %%Function:PgrpprlFromPrm %%Owner:davidlu */
-PgrpprlFromPrm(prm, pcb, grpprl)
+char *PgrpprlFromPrm(prm, pcb, grpprl)
 struct PRM prm;
 int *pcb;
 char *grpprl; /* user provided buffer for unloading sprm from piece table */

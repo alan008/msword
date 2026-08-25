@@ -91,6 +91,14 @@ struct CA       caPara;
 struct CA       caPage;
 struct CA       caSect;
 struct CA       caTable;
+#ifdef OPUS_X64
+extern struct FTI vfti;
+extern char             (**vhgrpchr)[];
+extern int              vbchrMac;
+extern struct STTB      **vhsttbFont;
+extern unsigned int     OpusUnicodeScalarAt();
+extern int              OpusQueueUnicodeWmChar();
+#endif
 extern struct FCB     **mpfnhfcb[];
 extern int 		      vfnPreload;
 extern int		      vcPreload;
@@ -316,8 +324,13 @@ extern HWND             vhwndCBT;
 extern int              vcxtHelp;     /* help context id */
 extern BOOL             vfHelp;       /* whether we're in Help Mode */
 extern long             vcmsecHelp;
+#ifdef OPUS_X64
+extern WPARAM           vwParamHelp;
+extern LPARAM           vlParamHelp;
+#else
 extern WORD             vwParamHelp;
 extern LONG             vlParamHelp;
+#endif
 extern HCURSOR          vhcHourGlass;
 extern HCURSOR          vhcIBeam;
 extern HCURSOR          vhcArrow;
@@ -367,6 +380,10 @@ extern struct RF	vrf;
 extern BOOL             vfInCommit;
 extern int              cbMemChunk;
 extern struct BPTB      vbptbExt;
+#ifdef OPUS_X64
+extern int              vibp;
+extern int              vibpProtect;
+#endif
 extern int		vgrfMenuKeysAreDirty;
 extern BOOL		vfEmptyMenu;
 
@@ -390,7 +407,25 @@ extern int		vfNoInval;
 void MwdVertScroll( int, WORD, int );
 void MwdHorzScroll( int, WORD, int );
 void WwPaneMouse( int, unsigned, WORD, POINT );
+#ifdef OPUS_X64
+LRESULT LMenuChar(HWND, WPARAM, LPARAM);
+void DrawMenuHelp(HMENU, UINT_PTR, int);
+void SaveMenuHelpContext(WPARAM, LPARAM, int);
+
+/*
+ * Opus used the sign bit of a Win16 WORD-sized int to distinguish its
+ * command ids from the SC_* values in WM_SYSCOMMAND.  A Win64 int is 32
+ * bits, so casting WPARAM to int makes every SC_* value positive and causes
+ * Word to swallow window move/size/close commands as application commands.
+ */
+#define FOpusCommandWParam(wParam) ((short) LOWORD(wParam) >= 0)
+#define BcmFromWParam(wParam) ((WORD) LOWORD(wParam))
+#define WM_OPUS_X64_QUERY_SELECTION (WM_APP + 0x351)
+#else
 LONG LMenuChar(HWND, WORD, LONG);
+#define FOpusCommandWParam(wParam) ((int) (wParam) >= 0)
+#define BcmFromWParam(wParam) (wParam)
+#endif
 
 
 #ifdef DEBUG
@@ -407,7 +442,11 @@ BOOL vfShowSwapping;
 /************************************************************************/
 
 /* %%Function:WinMain  %%Owner:peterj */
+#ifdef OPUS_X64
+EXPORT int PASCAL OpusOriginalWinMain( hInstance, hPrevInstance, lpszCmdLine, cmdShow )
+#else
 EXPORT int PASCAL WinMain( hInstance, hPrevInstance, lpszCmdLine, cmdShow )
+#endif
 HANDLE hInstance, hPrevInstance;
 LPSTR  lpszCmdLine;
 int    cmdShow;
@@ -715,13 +754,17 @@ int    cmdShow;
 		return fFalse;
 
 	/*  get it out of memory */
+#ifndef OPUS_X64
 	GlobalDiscard(GetCodeHandle((FARPROC)initwin_q));
+#endif
 
 	if (!FInitPart2(cmdShow, rgchCmdLine, rgpchArg, ipchArgMac, fOpenUntitled, fTutorial))
 		return fFalse;
 
 	/*  get it out of memory */
+#ifndef OPUS_X64
 	GlobalDiscard(GetCodeHandle((FARPROC)init2_q));
+#endif
 
 	return fTrue;
 }
@@ -730,20 +773,33 @@ int    cmdShow;
 /*  NOTE: Messages bound for this WndProc are filtered in wprocn.asm */
 
 /* %%Function:AppWndProc  %%Owner:peterj */
+#ifdef OPUS_X64
+LRESULT CALLBACK AppWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+#else
 long EXPORT FAR PASCAL AppWndProc(hwnd, message, wParam, lParam)
 HWND      hwnd;
 unsigned  message;
 WORD      wParam;
 LONG      lParam;
+#endif
 {
 	static int fEnteredIdle=fTrue;
 	static HMENU hMenu;
+#ifdef OPUS_X64
+	static UINT_PTR bcm;
+#else
 	static int bcm;
+#endif
 	static int mf;
 	int cxt;
 
+#ifdef OPUS_X64
+	LRESULT AppWndProcRare(HWND, UINT, WPARAM, LPARAM);
+	LRESULT AppWndProcAct(HWND, UINT, WPARAM, LPARAM);
+#else
 	long AppWndProcRare();
 	long AppWndProcAct();
+#endif
 
 	struct RC   rc;
 
@@ -787,7 +843,7 @@ LONG      lParam;
 		/* CBT hook must be the first thing we do under WM_COMMAND */
 
 		if (vhwndCBT && !SendMessage(vhwndCBT, WM_CBTSEMEV, smvCommand,
-				MAKELONG(CxtFromBcm(wParam), 0 /* from menu */)))
+				MAKELONG(CxtFromBcm(BcmFromWParam(wParam)), 0 /* from menu */)))
 			{
 			return (0L);
 			}
@@ -801,12 +857,12 @@ LONG      lParam;
 
 		RestorePrompt();
 
-		if (wParam == bcmNil) /* menu empty */
+		if (BcmFromWParam(wParam) == bcmNil) /* menu empty */
 			return (0L);
 
-		Assert((int) wParam >= 0);
+		Assert(FOpusCommandWParam(wParam));
 		vcxtHelp = cxtNil;
-		FExecCmd(wParam);
+		FExecCmd(BcmFromWParam(wParam));
 		break;
 
 	case WM_SYSCOMMAND:
@@ -875,9 +931,9 @@ LONG      lParam;
 			Profile(vpfi == pfiMenu ? StartProf(30) : 0);
 			EnsureFocusInPane();
 			vcxtHelp = cxtNil;
-			if ((int) wParam >= 0)
+			if (FOpusCommandWParam(wParam))
 				{
-				CmdExecBcmKc(wParam, kcNil);
+				CmdExecBcmKc(BcmFromWParam(wParam), kcNil);
 				}
 			else
 				{
@@ -943,9 +999,17 @@ LDefProc:
 
 		if (vhwndStatLine)
 			{
+#ifdef OPUS_X64
+			hMenu = (HMENU) lParam;
+			mf = HIWORD(wParam);
+			bcm = (mf & MF_POPUP) && hMenu != NULL ?
+					(UINT_PTR) GetSubMenu(hMenu, LOWORD(wParam)) :
+					(UINT_PTR) LOWORD(wParam);
+#else
 			hMenu = HIWORD(lParam);
 			bcm = wParam;
 			mf = LOWORD(lParam );
+#endif
 			if (hMenu == 0 && fEnteredIdle)
 				DrawMenuHelp(hMenu, bcm, mf);
 			fEnteredIdle = fFalse;
@@ -1001,18 +1065,30 @@ LDefProc:
 /*  NOTE: Messages bound for this WndProc are filtered in wprocn.asm */
 
 /* %%Function:MwdWndProc  %%Owner:peterj */
+#ifdef OPUS_X64
+LRESULT CALLBACK MwdWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+#else
 long EXPORT FAR PASCAL MwdWndProc(hwnd, message, wParam, lParam)
 HWND      hwnd;
 unsigned  message;
 WORD      wParam;
 LONG      lParam;
+#endif
 {
 	extern int mwCreate;
 	static int fEnteredIdle=fTrue;
 	static HMENU hMenu;
+#ifdef OPUS_X64
+	static UINT_PTR bcm;
+#else
 	static int bcm;
+#endif
 	static int mf;
+#ifdef OPUS_X64
+	LRESULT MwdWndProcRare(HWND, UINT, WPARAM, LPARAM);
+#else
 	long MwdWndProcRare();
+#endif
 	int ww;
 	PAINTSTRUCT ps;
 
@@ -1049,6 +1125,21 @@ LONG      lParam;
 		SetUatMode(uamNavigation);
 		StopUatTimer();
 #endif /* RSH */
+#ifdef OPUS_X64
+		{
+		WORD code = LOWORD(wParam);
+		int dqThumb = HIWORD(wParam);
+		HWND hwndScroll = (HWND) lParam;
+
+		if (message == WM_HSCROLL)
+			MwdHorzScroll(wwCur, code, dqThumb);
+		else
+			MwdVertScroll(((*hwwdCur)->hwndVScroll == hwndScroll) ?
+					wwCur : WwOther(wwCur), code, dqThumb);
+		if (vfRecording)
+			RecordScroll(message, code, dqThumb);
+		}
+#else
 		if (message == WM_HSCROLL)
 			MwdHorzScroll( wwCur, wParam, (int)lParam);
 		else
@@ -1056,11 +1147,17 @@ LONG      lParam;
 					wwCur : WwOther(wwCur), wParam, (int)lParam);
 		if (vfRecording)
 			RecordScroll(message, wParam, LOWORD(lParam));
+#endif
 		break;
 
 	case WM_MOUSEACTIVATE:
 			{
-			int iRet = 0;
+			int iRet =
+#ifdef OPUS_X64
+				MA_ACTIVATE;
+#else
+				0;
+#endif
 
 			if (vhwndAppModalFocus != hNil)
 				if (!vfDeactByOtherApp)
@@ -1099,7 +1196,14 @@ LONG      lParam;
 					NewCurWw( PmwdMw(MwFromHwndMw(hwnd))->wwActive, fFalse /*fDoNotSelect*/);
 					/* fall through */
 				default:
+#ifdef OPUS_X64
+					/* Modern USER can activate and deliver this click without the
+					 * Win16 re-entrancy workaround.  Eating it makes the first click
+					 * after switching documents disappear. */
+					iRet = MA_ACTIVATE;
+#else
 					iRet = MA_ACTIVATEANDEAT;
+#endif
 					break;
 					}
 				}
@@ -1173,8 +1277,8 @@ LONG      lParam;
 
 		EnsureFocusInPane();
 
-		if ((int) wParam >= 0)
-			return CmdExecBcmKc(wParam, kcNil) == cmdOK;
+		if (FOpusCommandWParam(wParam))
+			return CmdExecBcmKc(BcmFromWParam(wParam), kcNil) == cmdOK;
 
 		switch (wParam & 0xfff0)
 			{
@@ -1213,9 +1317,17 @@ LONG      lParam;
 
 		if (vhwndStatLine)
 			{
+#ifdef OPUS_X64
+			hMenu = (HMENU) lParam;
+			mf = HIWORD(wParam);
+			bcm = (mf & MF_POPUP) && hMenu != NULL ?
+					(UINT_PTR) GetSubMenu(hMenu, LOWORD(wParam)) :
+					(UINT_PTR) LOWORD(wParam);
+#else
 			hMenu = HIWORD(lParam);
 			bcm = wParam;
 			mf = LOWORD(lParam );
+#endif
 			if (hMenu == 0 && fEnteredIdle)
 				DrawMenuHelp(hMenu, bcm, mf);
 			fEnteredIdle = fFalse;
@@ -1262,15 +1374,23 @@ DefaultProc:    /* All messages not processed come here. */
 	else, we can compute the context from these saved values.
 */
 /* %%Function:SaveMenuHelpContext  %%Owner:rosiep */
+#ifdef OPUS_X64
+void SaveMenuHelpContext(WPARAM wParam, LPARAM lParam, int cxt)
+#else
 SaveMenuHelpContext(wParam,lParam,cxt)
 WORD      wParam;
 LONG      lParam;
 int       cxt;
+#endif
 {
 	Assert(cxt == cxtAppMenuSelect || cxt == cxtDocMenuSelect);
 
 	/* if we're exiting Menu Mode, no more help context */
+#ifdef OPUS_X64
+	if (lParam == 0 && HIWORD(wParam) == 0xffff)
+#else
 	if (HIWORD(lParam) == 0 || wParam == 0)
+#endif
 		{
 		vwParamHelp = 0;
 		vlParamHelp = 0;
@@ -1352,15 +1472,23 @@ int ww;
 /*  NOTE: Messages bound for this WndProc are filtered in wprocn.asm */
 
 /* %%Function:WwPaneWndProc  %%Owner:peterj */
+#ifdef OPUS_X64
+LRESULT CALLBACK WwPaneWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+#else
 long EXPORT FAR PASCAL WwPaneWndProc(hwnd, message, wParam, lParam)
 HWND      hwnd;
 unsigned  message;
 WORD      wParam;
 LONG      lParam;
+#endif
 {
 	int ww;
 	struct RC rc;
+#ifdef OPUS_X64
+	LRESULT RareWwPaneWndProc(HWND, UINT, WPARAM, LPARAM);
+#else
 	long RareWwPaneWndProc();
+#endif
 
 #ifdef SHOWPNEMSG
 	ShowMsg ("pn", hwnd, message, wParam, lParam);
@@ -1379,6 +1507,344 @@ LONG      lParam;
 		{
 	default:
 		return RareWwPaneWndProc( hwnd, message, wParam,lParam );
+
+#ifdef OPUS_X64
+	case WM_OPUS_X64_QUERY_SELECTION:
+		switch (LOWORD(wParam))
+			{
+			case 0: return (LRESULT) selCur.cpFirst;
+			case 1: return (LRESULT) selCur.cpLim;
+			case 2: return (LRESULT) selCur.fIns;
+			case 3: return (LRESULT) selCur.sty;
+			case 4: return (LRESULT) selCur.xw;
+			case 5: return (LRESULT) vfDoubleClick;
+			case 6: return (LRESULT) selCur.sk;
+			case 7: return (LRESULT) selCur.yw;
+			case 8: return (LRESULT) selCur.dyp;
+			case 9: return (LRESULT) selCur.fOn;
+			case 10: return (LRESULT) selCur.fHidden;
+			case 11: return (LRESULT) selCur.xpFirst;
+			case 12: return (LRESULT) selCur.xpLim;
+			case 13: return (LRESULT) vfli.cpMin;
+			case 14: return (LRESULT) vfli.cpMac;
+			case 15: return (LRESULT) vfli.xpLeft;
+			case 16: return (LRESULT) vfli.xpRight;
+			case 17: return (LRESULT) vfli.ichMac;
+			case 18: return (LRESULT) vfli.rgdxp[0];
+			case 19: return (LRESULT) vfli.rgdxp[
+					vfli.ichMac == 0 ? 0 : vfli.ichMac - 1];
+			case 24: return (LRESULT) sizeof(struct CHR);
+			case 25: return (LRESULT) sizeof(struct CHRT);
+			case 26: return (LRESULT) sizeof(struct CHRV);
+			case 27: return (LRESULT) sizeof(struct CHRF);
+			case 28: return (LRESULT) sizeof(struct CHRDF);
+			case 29: return (LRESULT) sizeof(struct CHRFG);
+			case 30:
+				{
+				struct DR *pdr = PdrGalley(PwwdWw(WwFromHwnd(hwnd)));
+				return (LRESULT) IMacPlc(pdr->hplcedl);
+				}
+			case 31:
+				{
+				struct DR *pdr = PdrGalley(PwwdWw(WwFromHwnd(hwnd)));
+				return (LRESULT) CpPlc(pdr->hplcedl, (int) lParam);
+				}
+			case 32:
+			case 33:
+			case 34:
+			case 35:
+				{
+				struct EDL edl;
+				struct DR *pdr = PdrGalley(PwwdWw(WwFromHwnd(hwnd)));
+				GetPlc(pdr->hplcedl, (int) lParam, &edl);
+				if (LOWORD(wParam) == 32) return (LRESULT) edl.ypTop;
+				if (LOWORD(wParam) == 33) return (LRESULT) edl.dyp;
+				if (LOWORD(wParam) == 34) return (LRESULT) edl.dcp;
+				return (LRESULT) edl.fDirty;
+				}
+			case 36:
+			case 37:
+				{
+				struct DR *pdr = PdrGalley(PwwdWw(WwFromHwnd(hwnd)));
+				return LOWORD(wParam) == 36 ?
+						(LRESULT) pdr->cpFirst : (LRESULT) pdr->cpLim;
+				}
+			case 38: return (LRESULT) sizeof(struct EDL);
+			case 39:
+				{
+				struct DR *pdr = PdrGalley(PwwdWw(WwFromHwnd(hwnd)));
+				return (LRESULT) pdr->fDirty;
+				}
+			case 40:
+				return (LRESULT) PwwdWw(WwFromHwnd(hwnd))->fDirty;
+			case 41: return (LRESULT) CpMacDocEdit(selCur.doc);
+			case 42:
+				{
+				struct DR *pdr = PdrGalley(PwwdWw(WwFromHwnd(hwnd)));
+				return (LRESULT) pdr->dyl;
+				}
+			case 43:
+				return (LRESULT) DyOfRc(&PwwdWw(WwFromHwnd(hwnd))->rcwDisp);
+			case 44:
+				{
+				struct DR *pdr = PdrGalley(PwwdWw(WwFromHwnd(hwnd)));
+				return (LRESULT) pdr->dxl;
+				}
+			case 45:
+				return (LRESULT) DxOfRc(&PwwdWw(WwFromHwnd(hwnd))->rcwDisp);
+			case 46: return (LRESULT) CpMacDoc(selCur.doc);
+			case 47:
+			case 48:
+				{
+				struct EDL edl;
+				struct DR *pdr = PdrGalley(PwwdWw(WwFromHwnd(hwnd)));
+				GetPlc(pdr->hplcedl, (int) lParam, &edl);
+				return LOWORD(wParam) == 47 ?
+						(LRESULT) edl.dlk : (LRESULT) edl.fEnd;
+				}
+			case 49: return (LRESULT) selCur.chp.ftc;
+			case 50: return (LRESULT) selCur.chp.hps;
+			case 51:
+			case 52:
+				{
+				CP cp = (CP) lParam;
+				if (cp < cp0 || cp >= CpMacDocEdit(selCur.doc))
+					return (LRESULT) -1;
+				FetchCp(selCur.doc, cp, fcmProps);
+				return LOWORD(wParam) == 51 ?
+						(LRESULT) vchpFetch.ftc : (LRESULT) vchpFetch.hps;
+				}
+			case 53:
+				return (LRESULT) IbstFontFromFtcDoc(selCur.chp.ftc,
+						selCur.doc);
+			case 54:
+				{
+				union FCID fcid;
+				fcid.lFcid = 0L;
+				fcid.ibstFont = (int)lParam;
+				return (LRESULT) fcid.ibstFont;
+				}
+			case 58:
+				return (LRESULT) sizeof(union FCID);
+			case 55:
+			case 56:
+			case 57:
+				InvalFli();
+				FormatLine(selCur.ww, selCur.doc, (CP)lParam);
+				if (LOWORD(wParam) == 55)
+					return (LRESULT) vfli.dypLine;
+				if (LOWORD(wParam) == 56)
+					return (LRESULT) vfti.fcid.hps;
+				return (LRESULT) (vfti.dypAscent + vfti.dypDescent);
+			case 59:
+			case 60:
+			case 61:
+			case 62:
+				{
+				int bchr = 0;
+				int cchp = 0;
+				int hpsChpMax = 0;
+				int hpsFcidMax = 0;
+				int ichMax = 0;
+				InvalFli();
+				FormatLine(selCur.ww, selCur.doc, (CP)lParam);
+				while (bchr < vbchrMac)
+					{
+					struct CHR *pchr =
+							(struct CHR *)&(**vhgrpchr)[bchr];
+					int cb = CbFromChrm(pchr->chrm);
+					if (cb <= 0 || cb > vbchrMac - bchr)
+						break;
+					if (pchr->chrm == chrmChp)
+						{
+						++cchp;
+						hpsChpMax = max(hpsChpMax,
+								(int)pchr->chp.hps);
+						hpsFcidMax = max(hpsFcidMax,
+								(int)pchr->fcid.hps);
+						ichMax = max(ichMax,
+								(int)(unsigned char)pchr->ich);
+						}
+					bchr += cb;
+					}
+				if (LOWORD(wParam) == 59) return (LRESULT) hpsChpMax;
+				if (LOWORD(wParam) == 60) return (LRESULT) hpsFcidMax;
+				if (LOWORD(wParam) == 61) return (LRESULT) cchp;
+				return (LRESULT) ichMax;
+				}
+			case 63:
+				InvalFli();
+				FormatLine(selCur.ww, selCur.doc, cp0);
+				if ((int)lParam < 0 || (int)lParam >= vfli.ichMac)
+					return (LRESULT) -1;
+				return (LRESULT) vfli.rgdxp[(int)lParam];
+			case 64:
+			case 65:
+			case 66:
+			case 67:
+				{
+				struct DR *pdr = PdrGalley(PwwdWw(WwFromHwnd(hwnd)));
+				CP cp = CpPlc(pdr->hplcedl, 0);
+				InvalFli();
+				FormatLineDr(selCur.ww, cp, pdr);
+				if (LOWORD(wParam) == 64)
+					{
+					if ((int)lParam < 0 || (int)lParam >= vfli.ichMac)
+						return (LRESULT) -1;
+					return (LRESULT) vfli.rgdxp[(int)lParam];
+					}
+				if (LOWORD(wParam) == 65) return (LRESULT) vfli.dxsInch;
+				if (LOWORD(wParam) == 66) return (LRESULT) vfli.dxuInch;
+				return (LRESULT) vfti.dxpInch;
+				}
+			case 68:
+				{
+				int ich = (int)HIWORD(wParam);
+				InvalFli();
+				FormatLine(selCur.ww, selCur.doc, (CP)lParam);
+				if (ich < 0 || ich >= vfli.ichMac)
+					return (LRESULT)-1;
+				return (LRESULT)(unsigned char)vfli.rgch[ich];
+				}
+			case 69:
+				{
+				CP cp = (CP)lParam;
+				if (cp < cp0 || cp >= CpMacDoc(selCur.doc))
+					return (LRESULT)-1;
+				FetchCp(selCur.doc, cp, fcmChars);
+				if (vccpFetch <= 0 || vhpchFetch == NULL)
+					return (LRESULT)-1;
+				return (LRESULT)(unsigned char)*vhpchFetch;
+				}
+			case 70:
+				{
+				CP cp = (CP)lParam;
+				if (cp < cp0 || cp >= CpMacDoc(selCur.doc))
+					return (LRESULT)-1;
+				FetchCp(selCur.doc, cp,
+						fcmChars + fcmProps + fcmParseCaps);
+				if (vccpFetch <= 0 || vhpchFetch == NULL)
+					return (LRESULT)-1;
+				return (LRESULT)(unsigned char)*vhpchFetch;
+				}
+			case 71:
+				{
+				CP cp = (CP)lParam;
+				if (cp < cp0 || cp >= CpMacDoc(selCur.doc))
+					return (LRESULT)-1;
+				FetchCp(selCur.doc, cp,
+						fcmChars + fcmProps + fcmParseCaps);
+				return (LRESULT)MAKELONG((WORD)vibpProtect,
+						(WORD)vibp);
+				}
+			case 72:
+				return (LRESULT)PwwdWw(WwFromHwnd(hwnd))->ipgd;
+			case 73:
+				{
+				int wwQuery = WwFromHwnd(hwnd);
+				struct DOD *pdod = PdodDoc(PmwdWw(wwQuery)->doc);
+				return (LRESULT)(pdod->hplcpgd == hNil ? 0 :
+						IMacPlc(pdod->hplcpgd));
+				}
+			case 74:
+				return (LRESULT)PwwdWw(WwFromHwnd(hwnd))->rcePage.xeLeft;
+			case 75:
+				return (LRESULT)PwwdWw(WwFromHwnd(hwnd))->rcePage.yeTop;
+			case 76:
+				return (LRESULT)PwwdWw(WwFromHwnd(hwnd))->rcePage.xeRight;
+			case 77:
+				return (LRESULT)PwwdWw(WwFromHwnd(hwnd))->rcePage.yeBottom;
+			case 78:
+				return (LRESULT)OpusGetWin95ZoomPercent(hwnd);
+			case 79:
+				return (LRESULT)selCur.chp.ico;
+			case 80:
+				{
+				extern BOOL FExecKc();
+				return (LRESULT)FExecKc((int)lParam);
+				}
+			case 81:
+				{
+				extern KME * PkmeOfKcInChain();
+				KME *pkme = PkmeOfKcInChain((int)lParam);
+				return (LRESULT)(pkme != 0 && pkme->kt == ktMacro
+						? pkme->bcm : -1);
+				}
+			case 87:
+			case 88:
+			case 89:
+			case 90:
+				{
+				CP cp = (CP)lParam;
+				if (cp < cp0 || cp >= CpMacDocEdit(selCur.doc))
+					return (LRESULT)-1;
+				FetchCp(selCur.doc, cp, fcmProps);
+				if (LOWORD(wParam) == 87) return (LRESULT)(vchpFetch.fBold != 0);
+				if (LOWORD(wParam) == 88) return (LRESULT)(vchpFetch.fItalic != 0);
+				if (LOWORD(wParam) == 89) return (LRESULT)vchpFetch.kul;
+				return (LRESULT)vchpFetch.ico;
+				}
+			case 91:
+			case 92:
+			case 93:
+			case 94:
+			case 95:
+			case 96:
+				{
+				CP cp = (CP)lParam;
+				if (cp < cp0 || cp >= CpMacDocEdit(selCur.doc))
+					return (LRESULT)-1;
+				CachePara(selCur.doc, cp);
+				if (LOWORD(wParam) == 91) return (LRESULT)vpapFetch.jc;
+				if (LOWORD(wParam) == 92) return (LRESULT)vpapFetch.dxaLeft;
+				if (LOWORD(wParam) == 93) return (LRESULT)vpapFetch.dyaBefore;
+				if (LOWORD(wParam) == 94) return (LRESULT)vpapFetch.dyaAfter;
+				if (LOWORD(wParam) == 95) return (LRESULT)vpapFetch.brcBottom;
+				return (LRESULT)(vpapFetch.fKeepFollow != 0);
+				}
+			case 97:
+				return (LRESULT)PdodMother(selCur.doc)->dop.xaPage;
+			case 98:
+				return (LRESULT)PdodMother(selCur.doc)->dop.yaPage;
+			case 99:
+				return (LRESULT)PdodMother(selCur.doc)->dop.dxaLeft;
+			case 100:
+				return (LRESULT)PdodMother(selCur.doc)->dop.dxaRight;
+			case 101:
+				return (LRESULT)PdodMother(selCur.doc)->dop.dyaTop;
+			case 102:
+				return (LRESULT)PdodMother(selCur.doc)->dop.dyaBottom;
+			case 103:
+			case 104:
+				{
+				int ibst;
+				struct FFN *pffn;
+				CP cp = (CP)lParam;
+				if (cp < cp0 || cp >= CpMacDocEdit(selCur.doc))
+					return (LRESULT)-1;
+				FetchCp(selCur.doc, cp, fcmProps);
+				ibst = IbstFontFromFtcDoc(vchpFetch.ftc, selCur.doc);
+				if (LOWORD(wParam) == 103)
+					return (LRESULT)ibst;
+				if (ibst < 0)
+					return (LRESULT)-1;
+				pffn = (struct FFN *)PstFromSttb(vhsttbFont, ibst);
+				return (LRESULT)(unsigned char)ChsPffn(pffn);
+				}
+			case 105:
+				{
+				extern int vOpusPdfExportStage;
+				return (LRESULT)vOpusPdfExportStage;
+				}
+			case 106:
+				return (LRESULT)OpusUnicodeScalarAt(
+						selCur.doc, (CP)lParam);
+			case 107:
+				return (LRESULT)OpusQueueUnicodeWmChar(
+						hwnd, (unsigned int)lParam);
+			}
+		return (LRESULT) -1;
+#endif
 
 	case WM_SETFOCUS:
 		/* The window is getting the focus.  wParam contains the window
@@ -1463,7 +1929,14 @@ LONG      lParam;
 					}
 				else
 					{
+#ifdef OPUS_X64
+					/* The Win16 eat-on-activate workaround makes the next
+					 * physical click look like a double-click on modern USER.
+					 * Let the activating click position the caret immediately. */
+					return(MA_ACTIVATE);
+#else
 					return(MA_ACTIVATEANDEAT);
+#endif
 					}
 				}
 DefaultProc:    /* All messages not processed come here. */
@@ -1558,7 +2031,11 @@ POINT      pt;
 
 	if (vfRecording)
 		{
+#ifdef OPUS_X64
+		MessageBeep(MB_OK);
+#else
 		Beep();
+#endif
 		return;
 		}
 	
@@ -2032,6 +2509,17 @@ LPMSG lpmsg;
 	wm = lpmsg->message;
 	kc = lpmsg->wParam;	/* key code or char */
 
+#ifdef OPUS_X64
+	/* Unicode window classes deliver non-ANSI keyboard layouts as UTF-16
+	   WM_CHAR units.  Queue those through the compatibility layer before the
+	   legacy insertion loop truncates the character to one byte. */
+	if (wm == WM_CHAR && !vfInsertMode && (unsigned int)kc >= 0x100)
+		{
+		OpusQueueUnicodeWmChar(lpmsg->hwnd, (unsigned int)kc);
+		return fTrue;
+		}
+#endif
+
 
 #ifdef COMING_SOON_TO_A_WORD_PROCESSOR_NEAR_YOU
 
@@ -2119,7 +2607,11 @@ LInsert:
 
 			/* don't allow typing with 2nd sel active */
 			if (vssc != sscNil)
+#ifdef OPUS_X64
+				MessageBeep(MB_OK);
+#else
 				Beep();
+#endif
 			else
 				InsertLoopCh(kc, bcmNil);
 
@@ -2151,7 +2643,11 @@ LInsert:
 
 		/* Get current Ctrl key state; OurGetKeyState cannot be trusted
 			(sez bradch(rp)) */
-		vgrpfKeyBoardState |= (GetKeyState(VK_CONTROL)<0) ? wKbsControlMask : 0;
+		vgrpfKeyBoardState |= (GetKeyState(VK_CONTROL)<0
+#ifdef OPUS_X64
+				|| GetAsyncKeyState(VK_CONTROL)<0
+#endif
+				) ? wKbsControlMask : 0;
 
 		/* FUTURE: cursor keys will be in keymap someday... */
 		/* but because they're not, need to special case preview */
@@ -2186,7 +2682,11 @@ LInsert:
 #else
 				if ((FCtrlKc(kc) && !FAltKc(kc)) || !TranslateMessage(lpmsg))
 #endif
+#ifdef OPUS_X64
+					MessageBeep(MB_OK);
+#else
 					Beep();
+#endif
 				}
 			else  if (pkme->kt == ktInsert)
 				{
@@ -2784,15 +3284,24 @@ lblSet:
 	by the window proc receiving the message.
 */
 /* %%Function:LMenuChar  %%Owner:peterj */
+#ifdef OPUS_X64
+LRESULT LMenuChar(HWND hwnd, WPARAM wParam, LPARAM lParam)
+#else
 LONG LMenuChar(hwnd, wParam, lParam)
 HWND hwnd;
 WORD wParam;
 LONG lParam;
+#endif
 {
 	if (vhwndAppModalFocus != NULL)
 		return MAKELONG(0, 1);
 
+#ifdef OPUS_X64
+	if (LOWORD(wParam) == '-' && !(HIWORD(wParam) & MF_POPUP) &&
+			hwwdCur != hNil)
+#else
 	if (wParam == '-' && !(LOWORD(lParam) & MF_POPUP) && hwwdCur != hNil)
+#endif
 		{
 		if (vfSysMenu)
 			{
@@ -3149,7 +3658,18 @@ BOOL fRightButton;
 			}
 		}
 
+#ifdef OPUS_X64
+	/*
+	 * The Win16 loop could rely on GetKeyState's queue snapshot while nested
+	 * inside the button-down dispatch.  On modern Windows that snapshot can
+	 * lag the physical/SENDINPUT transition and prematurely end a drag before
+	 * the corresponding button-up reaches this replay loop.
+	 */
+	return ((GetAsyncKeyState(fRightButton ? VK_RBUTTON : VK_LBUTTON) &
+			0x8000) != 0);
+#else
 	return (GetKeyState( fRightButton ? VK_RBUTTON : VK_LBUTTON ) < 0);
+#endif
 }
 
 

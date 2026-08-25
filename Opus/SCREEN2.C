@@ -1212,7 +1212,11 @@ int *pcbMax;
 
 
 
+#ifdef OPUS_X64
+static csconst struct RCDS rgrcds[] =
+#else
 csconst struct RCDS rgrcds[] =
+#endif
 {
 #include "styname.hc"
 #include "mic.hc"
@@ -1224,7 +1228,11 @@ csconst struct RCDS rgrcds[] =
 };
 
 
+#ifdef OPUS_X64
+HCURSOR * const mpircdsphc[] =
+#else
 csconst HCURSOR * mpircdsphc[] =
+#endif
 {
 	&vhcStyWnd,
 			&vhcRecorder,
@@ -1270,8 +1278,13 @@ int ircds;
 	if (*mpircdsphc[i] != NULL)
 		return fTrue;
 
-	return (*mpircdsphc[i] = (vsci.fUseResCursors ? 
-			LoadCursor(vhInstance, ircds+1) : HLoadRes1(ircds))) != NULL;
+	return (*mpircdsphc[i] = (vsci.fUseResCursors ?
+#ifdef OPUS_X64
+			LoadCursor(vhInstance, MAKEINTRESOURCE(ircds+1)) :
+#else
+			LoadCursor(vhInstance, ircds+1) :
+#endif
+			HLoadRes1(ircds))) != NULL;
 }
 
 
